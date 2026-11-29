@@ -4,7 +4,11 @@ on:
     - cron: '7,27,47 * * * *'   # каждые 20 минут (GitHub часто пропускает запуски)
   workflow_dispatch:        # кнопка «Run workflow» для ручного запуска
   push:
-    paths: ['rasp.xlsx']    # если загрузить таблицу вручную
+    paths:
+      - 'rasp.xlsx'
+      - 'scripts/**'
+      - 'tests/**'
+      - '.github/workflows/update.yml'
 permissions:
   contents: write
 concurrency:
@@ -20,6 +24,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install openpyxl==3.1.5
+      - run: python tests/check_parse.py
       - run: python scripts/update.py
       - name: Сохранить, если расписание изменилось
         run: |
