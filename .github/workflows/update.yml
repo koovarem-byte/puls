@@ -1,10 +1,14 @@
 name: Обновить расписание
 on:
   schedule:
-    - cron: '7,27,47 * * * *'   # каждые 20 минут (GitHub часто пропускает запуски)
-  workflow_dispatch:        # кнопка «Run workflow» для ручного запуска
+    - cron: '7,27,47 * * * *'
+  workflow_dispatch:
   push:
-    paths: ['rasp.xlsx']    # если загрузить таблицу вручную
+    paths:
+      - 'rasp.xlsx'
+      - 'scripts/**'
+      - 'tests/**'
+      - '.github/workflows/update.yml'
 permissions:
   contents: write
 concurrency:
@@ -20,6 +24,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install openpyxl==3.1.5
+      - run: python tests/check_parse.py
       - run: python scripts/update.py
       - name: Сохранить, если расписание изменилось
         run: |
@@ -28,12 +33,10 @@ jobs:
           git add data.json status.json cache/latest.xlsx
           git diff --cached --quiet && exit 0
           git commit -m "Проверка расписания"
-          # GitHub иногда разово отвечает 403/500: пробуем ещё, с паузой
           for i in 1 2 3 4; do
             git push && exit 0
             sleep $((i * 15))
             git pull --rebase -X theirs || true
           done
-          # GitHub недоступен несколько минут (бывает ночью): не страшно, следующий запуск через 10 минут сохранит
           echo "::warning::GitHub не принял коммит, сохраню в следующий раз"
           exit 0

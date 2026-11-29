@@ -44,3 +44,44 @@ nbad = sum(1 for G, g, d, ok in checks if not ok(names(G, g, d)) and not print('
 print('названия:', 'ок' if not nbad else f'ошибок {nbad}')
 if nbad:
     sys.exit(1)
+
+# Варианты записи дат, включая реально встретившееся «прнедельник 30ноября».
+from parse_xlsx import as_date, parse_sheet
+date_cases = [
+    ('прнедельник 30ноября', '2026-11-30'),
+    ('Понедельник, 30 ноября 2026 г.', '2026-11-30'),
+    ('ПН 30.11.2026', '2026-11-30'),
+    ('Среда\n2декабря', '2026-12-02'),
+    ('Дата: 2026-12-03', '2026-12-03'),
+    ('31 февраля 2026', None),
+]
+date_bad = [(raw, want, as_date(raw, 2026)) for raw, want in date_cases if as_date(raw, 2026) != want]
+if as_date('1 января', 2026, 12) != '2027-01-01':
+    date_bad.append(('year rollover', '2027-01-01', as_date('1 января', 2026, 12)))
+print('варианты дат:', 'ок' if not date_bad else f'ОШИБКИ {date_bad}')
+if date_bad:
+    sys.exit(1)
+
+# Заголовок с датой на следующей строке должен получить правильный день,
+# иначе робот мог бы сохранить для понедельника данные прошлой недели.
+class _FakeSheet:
+    def __init__(self, rows):
+        self.rows = rows
+        self.merged_cells = type('Merged', (), {'ranges': []})()
+    def iter_rows(self, values_only=False):
+        return iter(self.rows)
+    def cell(self, row, col):
+        return type('Cell', (), {'fill': type('Fill', (), {'fill_type': None})()})()
+
+row = [None] * 24
+groups = ['101 А', '101 Б', '105 А', '105 Б', '105 В', '201 А', '201 Б', '201 В']
+for i, group in enumerate(groups):
+    row[1 + i * 3] = group
+date_row = ['прнедельник 30ноября'] + [None] * 23
+lesson_row = [None] * 24
+lesson_row[1] = 'Анатомия'
+parsed = parse_sheet(_FakeSheet([row, date_row, lesson_row]))
+if '2026-11-30' not in parsed.get('101А', {}) or parse_xlsx.WARN:
+    print('ОШИБКА присвоения даты заголовку:', parsed.keys(), parse_xlsx.WARN)
+    sys.exit(1)
+print('дата заголовка понедельника: ок')
