@@ -63,6 +63,11 @@ def main():
         os.makedirs(os.path.join(ROOT, 'cache'), exist_ok=True)
         shutil.copy(src, os.path.join(ROOT, 'cache', 'latest.xlsx'))
     new = parse(src)
+    # A group header without a parsed date means the source may contain a new
+    # schedule that would otherwise be silently replaced by stale merged data.
+    missing_dates = [w for w in WARN if w.startswith('не понял дату дня')]
+    if missing_dates:
+        sys.exit('Не обновляю расписание: у заголовков не распознаны даты. Проверь формат таблицы: ' + '; '.join(missing_dates[:5]))
     total = sum(len(v) for v in new.values())
     if len(new) < 5 or total < 20:
         sys.exit(f'Подозрительно мало данных: групп {len(new)}, дней {total}. data.json не трогаю')
