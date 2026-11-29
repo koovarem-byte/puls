@@ -1,5 +1,5 @@
 """Разбор xlsx-таблицы колледжа (основной источник для автообновления)."""
-import re, datetime
+import re, datetime, difflib
 import openpyxl
 from lessons import build_day, NOTE, TIME
 
@@ -22,33 +22,66 @@ def s(v):
 
 
 MONTHS = ['январ', 'феврал', 'март', 'апрел', 'ма', 'июн', 'июл', 'август', 'сентябр', 'октябр', 'ноябр', 'декабр']
-WORD_DATE = re.compile(r'(\d{1,2})\s+(январ|феврал|март|апрел|ма[яй]|июн|июл|август|сентябр|октябр|ноябр|декабр)[а-я]*(?:\s+(\d{4}))?', re.I)
-SHORT_DATE = re.compile(r'^(\d{1,2})\.(\d{1,2})\.?$')
+MONTH_PATTERN = r'(январ[а-яё]*|феврал[а-яё]*|март[а-яё]*|апрел[а-яё]*|ма[йя][а-яё]*|июн[а-яё]*|июл[а-яё]*|август[а-яё]*|сентябр[а-яё]*|октябр[а-яё]*|ноябр[а-яё]*|декабр[а-яё]*)'
+WORD_DATE = re.compile(r'^(\d{1,2})\s*' + MONTH_PATTERN + r'(?:\s*[,;.]?\s*(?:(?:г(?:од)?\.?\s*)?(\d{4})(?:\s*г\.?)?|г\.?))?\.?$', re.I)
+SHORT_DATE = re.compile(r'^(\d{1,2})[./](\d{1,2})\.?$')
+NUMERIC_DATE = re.compile(r'(?<!\d)(\d{1,2})[./-](\d{1,2})[./-](\d{4})(?!\d)')
+ISO_DATE = re.compile(r'(?<!\d)(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)')
+WEEKDAYS = ('понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье')
 
 
-def as_date(v, year=None):
-    """Дата из ячейки: datetime, «17.11.2026», «Среда 18 ноября» (год берём из соседних дат), «18.11»."""
+def _valid_date(year, month, day):
+    try:
+        return datetime.date(int(year), int(month), int(day)).isoformat()
+    except (TypeError, ValueError):
+        return None
+
+
+def _strip_weekday(text):
+    """Удаляет день недели, включая короткие/слегка ошибочные варианты из таблицы."""
+    m = re.match(r'^\s*([^\d,;:—–-]+?)\s*[,;:—–-]*\s*(?=\d)', text)
+    if not m:
+        return text
+    word = re.sub(r'[^а-яё]', '', m.group(1).lower().replace('ё', 'е'))
+    choices = list(WEEKDAYS) + ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс']
+    normalized = [x.replace('ё', 'е') for x in choices]
+    match = difflib.get_close_matches(word, normalized, n=1, cutoff=0.68)
+    return text[m.end():] if match else text
+
+
+def as_date(v, year=None, previous_month=None):
+    """Распознаёт даты таблицы, в том числе с днём недели, опечатками, пробелами и разными разделителями."""
     if isinstance(v, (datetime.datetime, datetime.date)):
         return v.strftime('%Y-%m-%d')
-    t = s(v)
-    m = DATE.search(t)
+    t = re.sub(r'\s+', ' ', s(v).replace('\u00a0', ' ').replace('\u202f', ' ')).strip()
+    t = re.sub(r'^(?:дата\s*[:—–-]\s*)', '', t, flags=re.I)
+    t = _strip_weekday(t)
+    m = ISO_DATE.search(t)
     if m:
-        return f'{m.group(3)}-{int(m.group(2)):02d}-{int(m.group(1)):02d}'
-    m = WORD_DATE.search(t)
+        return _valid_date(m.group(1), m.group(2), m.group(3))
+    m = NUMERIC_DATE.search(t)
     if m:
-        mon = next(i for i, x in enumerate(MONTHS, 1) if m.group(2).lower().startswith(x))
-        y = int(m.group(3)) if m.group(3) else guess_year(mon, year)
-        return f'{y}-{mon:02d}-{int(m.group(1)):02d}'
-    m = SHORT_DATE.match(t.strip())
+        return _valid_date(m.group(3), m.group(2), m.group(1))
+    m = WORD_DATE.match(t)
+    if m:
+        month_name = m.group(2).lower().replace('ё', 'е')
+        mon = 5 if month_name.startswith('ма') else next(i for i, x in enumerate(MONTHS, 1) if month_name.startswith(x))
+        y = int(m.group(3)) if m.group(3) else guess_year(mon, year, previous_month)
+        return _valid_date(y, mon, m.group(1))
+    m = SHORT_DATE.match(t)
     if m and 1 <= int(m.group(2)) <= 12 and 1 <= int(m.group(1)) <= 31:
         mon = int(m.group(2))
-        return f'{guess_year(mon, year)}-{mon:02d}-{int(m.group(1)):02d}'
+        return _valid_date(guess_year(mon, year, previous_month), mon, m.group(1))
     return None
 
 
-def guess_year(mon, year=None):
+def guess_year(mon, year=None, previous_month=None):
     """Год для даты без года: учебный год идёт с сентября по июль."""
     if year:
+        if previous_month is not None and previous_month >= 10 and mon <= 2:
+            return year + 1
+        if previous_month is not None and previous_month <= 2 and mon >= 10:
+            return year - 1
         return year
     today = datetime.date.today()
     start = today.year if today.month >= 8 else today.year - 1
@@ -106,14 +139,16 @@ def parse_sheet(ws):
     hrows = [h for h, _ in headers]
     dates_by_header = {}
     last_year = None
+    last_month = None
     for i, row in enumerate(grid):
         for c in range(0, min(3, ncols)):
             v = row[c]
             # дата словами («Среда 18 ноября») — только в первом столбце, чтобы не спутать с предметом
-            d = as_date(v, last_year) if c == 0 else (as_date(v) if DATE.search(s(v)) or isinstance(v, (datetime.datetime, datetime.date)) else None)
+            d = as_date(v, last_year, last_month)
             if not d:
                 continue
             last_year = int(d[:4])
+            last_month = int(d[5:7])
             center = merged.get((i, c), i)
             # дата может стоять в строке с группами, внутри дня (объединённая ячейка) или строкой выше
             hs = [h for h in hrows if h <= center + 1.5]
@@ -155,6 +190,7 @@ def parse_sheet(ws):
 
 
 def parse(path):
+    WARN.clear()
     wb = openpyxl.load_workbook(path, data_only=True, keep_links=False)
     out = {}
     for ws in wb.worksheets:
