@@ -50,9 +50,16 @@ def _strip_weekday(text):
 
 
 def as_date(v, year=None, previous_month=None):
-    """Распознаёт даты таблицы, в том числе с днём недели, опечатками, пробелами и разными разделителями."""
+    """Распознаёт даты таблицы, в том числе числа Excel, день недели, опечатки и разные разделители."""
     if isinstance(v, (datetime.datetime, datetime.date)):
         return v.strftime('%Y-%m-%d')
+    # В некоторых строках Google Sheets отдаёт дату числом Excel, хотя визуально
+    # в таблице показаны «вторник 1 декабря» и т.п.
+    if isinstance(v, (int, float)) and not isinstance(v, bool) and 20000 <= float(v) <= 60000:
+        try:
+            return (datetime.date(1899, 12, 30) + datetime.timedelta(days=int(v))).isoformat()
+        except (OverflowError, ValueError):
+            pass
     t = re.sub(r'\s+', ' ', s(v).replace('\u00a0', ' ').replace('\u202f', ' ')).strip()
     t = re.sub(r'^(?:дата\s*[:—–-]\s*)', '', t, flags=re.I)
     t = _strip_weekday(t)
@@ -185,7 +192,13 @@ def parse_sheet(ws):
                 vals = [s(row[j]) if j < ncols else '', s(row[j + 1]) if j + 1 < ncols else '', s(row[j + 2]) if j + 2 < ncols else '']
                 if any(vals):
                     rows[k] = vals
-            days.setdefault(g, {})[date] = build_day(rows, start, fills=fills)
+            parsed_day = build_day(rows, start, fills=fills)
+            by_date = days.setdefault(g, {})
+            # В таблице иногда по ошибке повторяется заголовок одной и той же
+            # группы в соседнем блоке. Первый блок — основной; второй не должен
+            # перезаписывать его чужим расписанием.
+            if date not in by_date or (not by_date[date] and parsed_day):
+                by_date[date] = parsed_day
     return days
 
 
