@@ -68,6 +68,18 @@ def main():
     missing_dates = [w for w in WARN if w.startswith('не понял дату дня')]
     if missing_dates:
         sys.exit('Не обновляю расписание: у заголовков не распознаны даты. Проверь формат таблицы: ' + '; '.join(missing_dates[:5]))
+    # За последние 7 дней каждая дата должна содержать полный набор групп.
+    # Иначе не публикуем частично разобранную таблицу.
+    expected_groups = set(new)
+    coverage = {}
+    for group, group_days in new.items():
+        for day in group_days:
+            coverage.setdefault(day, set()).add(group)
+    active_from = (datetime.date.today() - datetime.timedelta(days=7)).isoformat()
+    incomplete = [day for day, seen in coverage.items()
+                  if day >= active_from and seen != expected_groups]
+    if incomplete:
+        sys.exit('Не обновляю расписание: неполный набор групп за ' + ', '.join(sorted(incomplete)[:5]))
     total = sum(len(v) for v in new.values())
     if len(new) < 5 or total < 20:
         sys.exit(f'Подозрительно мало данных: групп {len(new)}, дней {total}. data.json не трогаю')
