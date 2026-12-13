@@ -508,22 +508,6 @@ def build_day(rows, start, max_pairs=6, fills=None):
                 L['start'] = '09:00'
             L['hint'] = 'Время и место уточняйте в чате группы'
     return lessons
-, s)
-    if m:
-        out['g'] = m.group(1)
-        s = m.group(2).strip()
-    # В исходнике номер подгруппы иногда отделён только пробелом:
-    # «1 Основы…», «2 Здоровый человек».
-    m = re.match(r'^([12])\s+([А-ЯЁ].*)    if s.endswith('+'):
-        out['last'] = 1
-        s = s.rstrip('+').strip()
-    m = re.match(r'^(.*\D)\s(\d{1,3}[а-я]?)$', s)
-    if m and len(m.group(1)) > 3:
-        s, out['r'] = m.group(1).strip(), m.group(2)
-    out['s'] = nice(s) if s else s
-    return out
-
-
 def merge_color_blocks(lessons, start, fills, nets=frozenset()):
     """Практика/занятие одним цветным блоком: 4 строки = 4 ч (2 пары), 6 строк = 6 ч (3 пары).
     Если внутри блока один и тот же предмет — показываем одним блоком на все его пары."""
