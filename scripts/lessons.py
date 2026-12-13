@@ -79,7 +79,16 @@ def parse_subject(s):
     m = re.match(r'^(.*[а-яё.)])([А-ЯЁ]{3})$', s)
     if m:
         s, out['t'] = m.group(1), m.group(2)
-    m = re.match(r'^(\d)\s*[-=]\s*(.*)    if s.endswith('+'):
+    m = re.match(r'^(\d)\s*[-=]\s*(.*)$', s)
+    if m:
+        out['g'] = m.group(1)
+        s = m.group(2).strip()
+    # «1 Основы…», «2 Здоровый человек» — номер подгруппы с пробелом.
+    m = re.match(r'^([12])\s+([А-ЯЁ].*)$', s)
+    if m:
+        out['g'] = m.group(1)
+        s = m.group(2).strip()
+    if s.endswith('+'):
         out['last'] = 1
         s = s.rstrip('+').strip()
     m = re.match(r'^(.*\D)\s(\d{1,3}[а-я]?)$', s)
@@ -87,7 +96,6 @@ def parse_subject(s):
         s, out['r'] = m.group(1).strip(), m.group(2)
     out['s'] = nice(s) if s else s
     return out
-
 
 def merge_color_blocks(lessons, start, fills, nets=frozenset()):
     """Практика/занятие одним цветным блоком: 4 строки = 4 ч (2 пары), 6 строк = 6 ч (3 пары).
