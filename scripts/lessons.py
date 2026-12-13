@@ -227,6 +227,17 @@ def merge_subgroups(lessons):
     while i < len(lessons):
         A = lessons[i]
         B = lessons[i + 1] if i + 1 < len(lessons) else None
+        if (B and A.get('g') == '1' and B.get('g') == '2' and A['s'] != B['s'] and B['a'] == A['a'] + 1):
+            # «1 Предмет А», «2 Предмет Б» в двух строках одного блока:
+            # подгруппы занимаются параллельно весь блок, а не по очереди.
+            for x in (A, B):
+                M = {k: v for k, v in x.items() if not k.startswith('_')}
+                M['a'] = A['a']
+                M['b'] = B['a']
+                M['note'] = '2 пары'
+                out.append(M)
+            i += 2
+            continue
         if (B and A.get('g') == '1' and B.get('g') == '2' and A['s'] == B['s'] and B['a'] == A['a'] + 1):
             n = note_pairs(B.get('note')) or note_pairs(A.get('note')) or 2
             M = {'a': A['a'], 'b': min(6, A['a'] + n - 1), 's': A['s']}
