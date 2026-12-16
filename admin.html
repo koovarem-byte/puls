@@ -89,7 +89,8 @@ document.querySelectorAll(".tabs [data-f]").forEach(b=>b.onclick=()=>{F=b.datase
 fetch("status.json?"+Date.now()).then(r=>r.json()).then(st=>{const w=document.getElementById("warn");
   const age=(Date.now()-new Date(st.checked.replace(" ","T")+":00+03:00"))/6e4;
   const msgs=[...(st.warn||[])]; if(age>60) msgs.unshift(`робот не проверял таблицу ${Math.round(age)} мин`);
-  if(msgs.length){w.style.display="block";w.textContent="⚠️ Пульс: "+msgs.join("; ")+". Напиши Claude"}}).catch(()=>{});
+  if(st.state==="error") msgs.unshift("Последняя попытка: "+(st.attempted||"неизвестно")+". Последняя успешная проверка: "+(st.last_success||st.checked||"нет"));
+  if(msgs.length){w.style.whiteSpace="pre-wrap";w.style.overflowWrap="anywhere";w.style.display="block";w.textContent="⚠️ Пульс: "+msgs.join("\n")}}).catch(()=>{});
 if(KEY) load();
 setInterval(()=>{if(KEY&&document.visibilityState==="visible")load()},60000);
 </script>
