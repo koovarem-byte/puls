@@ -51,8 +51,9 @@ def fix_typos(groups):
         for v in g.values():
             for l in v:
                 if cnt[l['s']] < 4 and len(l['s']) > 5:
-                    m = difflib.get_close_matches(l['s'], common, n=1, cutoff=0.82)
-                    if m:
+                    m = difflib.get_close_matches(l['s'], common, n=2, cutoff=0.92)
+                    if len(m) == 1 and not any(c.isdigit() for c in l['s'] + m[0]):
+                        WARN.append(f"Исправлено название: {l['s']} → {m[0]}")
                         l['s'] = m[0]
 
 
@@ -84,6 +85,9 @@ def main():
     if len(new) < 5 or total < 20:
         sys.exit(f'Подозрительно мало данных: групп {len(new)}, дней {total}. data.json не трогаю')
     old = json.load(open(DATA)) if os.path.exists(DATA) else {'groups': {}}
+    missing_groups = set(old.get('groups', {})) - set(new)
+    if missing_groups:
+        sys.exit('В источнике пропали группы: ' + ', '.join(sorted(missing_groups)))
     import copy
     groups = copy.deepcopy(old.get('groups', {}))
     for g, days in new.items():
@@ -102,7 +106,7 @@ def main():
                 if good:
                     ok.append(l)
                 else:
-                    WARN.append(f'пропустил кривую запись {g} {d}: {str(l)[:60]}')
+                    sys.exit(f'Не распознана запись {g} {d}: {str(l)[:160]}')
             days[d] = ok
     # защита: если новая таблица разобралась подозрительно плохо (колледж поменял вёрстку), ничего не портим
     old_n = new_n = 0
