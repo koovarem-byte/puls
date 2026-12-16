@@ -1,7 +1,7 @@
 name: Обновить расписание
 on:
   schedule:
-    - cron: '7,27,47 * * * *'
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
   push:
     paths:
@@ -24,8 +24,9 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install openpyxl==3.1.5
-      - run: python tests/check_parse.py
-      - run: python scripts/update.py
+      - run: python scripts/safe_update.py
+        id: refresh
+        continue-on-error: true
       - name: Сохранить, если расписание изменилось
         run: |
           git config user.name "puls-bot"
@@ -36,7 +37,10 @@ jobs:
           for i in 1 2 3 4; do
             git push && exit 0
             sleep $((i * 15))
-            git pull --rebase -X theirs || true
+            git pull --rebase || exit 1
           done
-          echo "::warning::GitHub не принял коммит, сохраню в следующий раз"
-          exit 0
+          echo "::error::GitHub не принял коммит"
+          exit 1
+      - name: Сообщить о сбое обновления
+        if: steps.refresh.outcome == 'failure'
+        run: exit 1
