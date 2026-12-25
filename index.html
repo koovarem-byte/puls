@@ -310,16 +310,18 @@ body.med .day.on,body.med .chips button.on{background:var(--grad);box-shadow:0 6
 body.med .brand img,body.med .get img,body.med .app-hero img{filter:hue-rotate(105deg) saturate(1.15)}
 </style>
 <link rel="stylesheet" href="holiday.css">
+<link rel="stylesheet" href="theme.css">
+<script src="theme.js"></script>
 </head>
 <body>
-<script>var THEME="med";try{THEME=localStorage.getItem("theme")||"med"}catch(e){}if(THEME==="med"){document.body.classList.add("med");document.documentElement.classList.add("med");document.querySelector('meta[name="theme-color"]').content="#e11d2e"}</script>
+<script>var THEME="med";try{THEME=window.PulsTheme?PulsTheme.current(localStorage):localStorage.getItem("theme")||"med"}catch(e){}if(window.PulsTheme){PulsTheme.paint(THEME)}else if(THEME==="med"){document.body.classList.add("med");document.documentElement.classList.add("med");document.querySelector('meta[name="theme-color"]').content="#e11d2e"}</script>
 <div class="wrap">
   <header class="top">
     <div class="brand">
-      <img src="icons/icon.svg" alt="">
+      <img class="puls-app-icon" src="icons/icon.svg" alt="">
       <div><b class="gt">ПУЛЬС</b><small>от Артемия Котова · 401Б</small></div>
     </div>
-    <div class="tr"><button class="chip theme" id="themeBtn" aria-label="Сменить тему">🎨</button>
+    <div class="tr"><button class="chip theme" id="themeBtn" aria-label="Выбрать тему" aria-haspopup="dialog">🎨</button>
     <button class="chip" id="groupChip" aria-label="Выбрать группу"><span id="groupName">Группа</span>
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"/></svg></button></div>
   </header>
@@ -339,7 +341,7 @@ body.med .brand img,body.med .get img,body.med .app-hero img{filter:hue-rotate(1
       <div><small>Создатель Пульса</small><b>Артемий Котов</b></div>
     </div>
     <div class="get" data-go="app" id="getStrip">
-      <img src="icons/icon.svg" alt="">
+      <img class="puls-app-icon" src="icons/icon.svg" alt="">
       <div><b>Пульс на главный экран</b><small>Открывай пары в один тап, как приложение</small></div>
       <span class="go">Скачать</span>
     </div>
@@ -425,7 +427,7 @@ body.med .brand img,body.med .get img,body.med .app-hero img{filter:hue-rotate(1
 
   <section class="view" id="v-app">
     <div class="app-hero glass">
-      <img src="icons/icon.svg" alt="Иконка Пульс">
+      <img class="puls-app-icon" src="icons/icon.svg" alt="Иконка Пульс">
       <h2 class="gt">Пульс</h2>
       <p>Пары своей группы в один тап.<br>Без таблицы на 600 строк и листания с 1 сентября.</p>
       <p class="by">Создатель: <b>Артемий Котов</b>, студент 401Б</p>
@@ -473,6 +475,15 @@ body.med .brand img,body.med .get img,body.med .app-hero img{filter:hue-rotate(1
   <div id="gGrid"></div>
 </div></div>
 
+<dialog id="themeDialog" class="theme-dialog" aria-label="Выбрать тему">
+  <button type="button" class="theme-close" aria-label="Закрыть">×</button>
+  <h2>Оформление</h2>
+  <div class="theme-options">
+    <button type="button" class="theme-option" data-theme="med" aria-pressed="false"><span class="theme-swatch red"></span><span>Красная<small>Светлая · медицина</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
+    <button type="button" class="theme-option" data-theme="purple" aria-pressed="false"><span class="theme-swatch blue"></span><span>Сине-фиолетовая<small>Тёмная · классика</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
+    <button type="button" class="theme-option" data-theme="winter" aria-pressed="false"><span class="theme-swatch green"></span><span>Новогодняя<small>Хвоя и тёплое золото</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
+  </div>
+</dialog>
 <dialog class="ny-dialog" id="nyDialog" aria-label="Новогодний Пульс">
   <button type="button" id="nyClose" class="ny-close" aria-label="Закрыть">×</button>
   <section id="nyReportPanel" hidden>
@@ -487,8 +498,13 @@ body.med .brand img,body.med .get img,body.med .app-hero img{filter:hue-rotate(1
   </section>
   <section id="nyGiftPanel" hidden>
     <div class="ny-eyebrow">✦ Новогодний сюрприз</div><h2>Что тебя ждёт?</h2><p id="nyGiftNote">Выбери одну коробку. Внутри — предсказание.</p>
-    <div class="ny-gifts" id="nyGiftChoices"><button type="button" data-gift="0"><span class="ny-box" aria-hidden="true">🎁</span>Подарок №1</button><button type="button" data-gift="1"><span class="ny-box" aria-hidden="true">🎁</span>Подарок №2</button><button type="button" data-gift="2"><span class="ny-box" aria-hidden="true">🎁</span>Подарок №3</button></div>
-    <div class="ny-wish" id="nyWish" hidden role="status"><span class="mark" aria-hidden="true">✦</span><h3 id="nyWishTitle"></h3><p id="nyWishText"></p></div>
+    <div class="ny-gifts" id="nyGiftChoices">
+      <button type="button" data-gift="0"><span class="ny-mini gift-red" aria-hidden="true"><i></i><b></b><em></em></span>Подарок 1</button>
+      <button type="button" data-gift="1"><span class="ny-mini gift-green" aria-hidden="true"><i></i><b></b><em></em></span>Подарок 2</button>
+      <button type="button" data-gift="2"><span class="ny-mini gift-blue" aria-hidden="true"><i></i><b></b><em></em></span>Подарок 3</button>
+    </div>
+    <div id="nyRevealStage" class="ny-reveal-stage" hidden aria-hidden="true"><span class="ny-rays"></span><div class="ny-mini ny-unbox gift-red" id="nyOpeningBox"><i></i><b></b><em></em></div><span class="ny-spark a">✦</span><span class="ny-spark b">✧</span><span class="ny-spark c">✦</span></div>
+    <div class="ny-wish" id="nyWish" hidden><div role="status"><span class="mark" aria-hidden="true">✦</span><h3 id="nyWishTitle"></h3><p id="nyWishText"></p></div><button type="button" id="nyReplay" class="ny-replay">✦ Повторить открытие</button></div>
   </section>
   <div class="ny-confetti ny-dialog-confetti" id="nyDialogConfetti" aria-hidden="true"></div>
 </dialog>
@@ -867,11 +883,13 @@ document.addEventListener("click",e=>{
   if(e.target.closest&&e.target.closest("[data-open-groups]"))openGroups();
   if(e.target.closest&&e.target.closest("[data-refresh]"))refreshSchedule();
 });
-function applyTheme(){const med=THEME==="med";document.body.classList.toggle("med",med);document.documentElement.classList.toggle("med",med);
+function applyTheme(){if(window.PulsTheme){PulsTheme.paint(THEME);return;}const med=THEME==="med";document.body.classList.toggle("med",med);document.documentElement.classList.toggle("med",med);
   document.querySelector('meta[name="theme-color"]').content=med?"#e11d2e":"#07051a";
   const b=document.getElementById("themeBtn");b.textContent=med?"💜":"🩺";b.title=med?"Фиолетовая тема":"Красно-белая тема"}
 applyTheme();
-document.getElementById("themeBtn").onclick=()=>{THEME=THEME==="med"?"purple":"med";try{localStorage.setItem("theme",THEME)}catch(e){};applyTheme();ym_("reachGoal","theme_"+THEME)};
+if(!window.PulsTheme||!PulsTheme.init({read:()=>THEME,change:v=>{THEME=v;ym_("reachGoal","theme_"+THEME)}})){
+  document.getElementById("themeBtn").onclick=()=>{THEME=THEME==="med"?"purple":"med";try{localStorage.setItem("theme",THEME)}catch(e){};applyTheme();ym_("reachGoal","theme_"+THEME)};
+}
 if(AD_LINK){const a=document.getElementById("adLink");a.href=AD_LINK;a.style.display="inline-block"}
 
 function setupHelp(){ if(!window.PULS_DATA) checkNewAnswers(); if(!HELP_BOT) return; const tr={"А":"A","Б":"B","В":"V"};

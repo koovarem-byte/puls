@@ -81,7 +81,7 @@
     if(!card||!stat||!dialog)return false;
     const reduce=()=>window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const t=()=>Date.now();
-    let shownYear=null,lastSecond=null,lastState='',lastGift=null,mode='',returnFocus=null,cachedReport=null,celebrated=false;
+    let shownYear=null,lastSecond=null,lastState='',lastGift=null,mode='',returnFocus=null,cachedReport=null,celebrated=false,openingTimer=null,displayedGift=null,scatterTimer=null;
     const savedKey=ctx=>`puls.holiday.gift.${ctx.targetYear}`;
     function savedGift(ctx,group,sub){
       try{const x=JSON.parse(localStorage.getItem(savedKey(ctx))||'null');if(x&&x.date===ctx.date&&x.group===group&&x.sub===sub&&Number.isInteger(x.index)&&WISHES[x.index])return x;}catch(e){}
@@ -103,13 +103,14 @@
       if(reduce())return;
       const target=el(dialog.open?'nyDialogConfetti':'nyConfetti');if(!target)return;
       target.replaceChildren();const colors=['#ffe2a0','#fff','#75dfc5','#f59c9d','#8bb7ff'];
-      for(let i=0;i<34;i++){
-        const p=document.createElement('i');const a=Math.PI*2*i/34,dist=100+Math.random()*180;
+      clearTimeout(scatterTimer);
+      for(let i=0;i<54;i++){
+        const p=document.createElement('i');const a=Math.PI*2*i/54,dist=100+Math.random()*180;
         p.style.setProperty('--dx',`${Math.cos(a)*dist}px`);p.style.setProperty('--dy',`${Math.sin(a)*dist}px`);
         p.style.setProperty('--spin',`${Math.round(Math.random()*720-360)}deg`);p.style.background=colors[i%colors.length];
         p.style.animationDelay=`${(i%5)*30}ms`;target.append(p);
       }
-      setTimeout(()=>target.replaceChildren(),1900);
+      scatterTimer=setTimeout(()=>target.replaceChildren(),2000);
     }
     function setText(id,value){const node=el(id);if(node&&node.textContent!==value)node.textContent=value;}
     function refresh(){
@@ -145,7 +146,7 @@
       el('nyClose').focus();
     }
     function close(){if(typeof dialog.close==='function'&&dialog.open)dialog.close();else {dialog.removeAttribute('open');if(returnFocus)returnFocus.focus();}}
-    dialog.addEventListener('close',()=>{if(returnFocus&&returnFocus.isConnected)returnFocus.focus();mode='';});
+    dialog.addEventListener('close',()=>{clearTimeout(openingTimer);openingTimer=null;if(returnFocus&&returnFocus.isConnected)returnFocus.focus();mode='';});
     dialog.addEventListener('click',e=>{if(e.target===dialog)close()});
     el('nyClose').addEventListener('click',close);
     function openReport(){const group=adapter.group(),sub=adapter.sub();if(!group){adapter.openGroups();return;}
@@ -157,19 +158,28 @@
       open('report',el('nyReportButton'));
     }
     function showGift(x){
-      const wish=WISHES[x.index];el('nyGiftChoices').hidden=true;el('nyWish').hidden=false;
-      setText('nyWishTitle',wish[0].replace('{год}',String(season(t()).targetYear)));setText('nyWishText',wish[1].replace('{год}',String(season(t()).targetYear)));setText('nyGiftNote','Предсказание шуточное — но хорошее настроение настоящее.');
+      displayedGift=x;const wish=WISHES[x.index];el('nyGiftChoices').hidden=true;el('nyRevealStage').hidden=true;el('nyWish').hidden=false;
+      setText('nyWishTitle',wish[0].replace('{год}',String(season(t()).targetYear)));setText('nyWishText',wish[1].replace('{год}',String(season(t()).targetYear)));setText('nyGiftNote','Твоё шуточное предсказание на новый год.');
+    }
+    function animateGift(x){
+      clearTimeout(openingTimer);displayedGift=x;el('nyGiftChoices').hidden=true;el('nyWish').hidden=true;
+      if(reduce()){showGift(x);return;}
+      el('nyRevealStage').hidden=false;el('nyOpeningBox').className='ny-mini ny-unbox '+ ['gift-red','gift-green','gift-blue'][x.index%3];
+      setText('nyGiftNote','Открываем коробку…');
+      openingTimer=setTimeout(()=>{openingTimer=null;if(!dialog.open)return;showGift(x);scatter();},1050);
     }
     function openGift(){const ms=t(),ctx=season(ms),group=adapter.group(),sub=adapter.sub(),state=giftState(ms,adapter.data(),group,sub,adapter.end);if(!ctx.active)return;
       if(state.kind==='choose'){adapter.openGroups();return;}if(!state.open){refresh();return;}
-      setText('nyGiftNote','Выбери одну коробку. Внутри — предсказание на новый год.');el('nyGiftChoices').hidden=false;el('nyWish').hidden=true;
+      clearTimeout(openingTimer);el('nyRevealStage').hidden=true;displayedGift=null;
+      setText('nyGiftNote','Выбери одну коробку. Внутри — цифровое пожелание и немного волшебства.');el('nyGiftChoices').hidden=false;el('nyWish').hidden=true;
       const saved=savedGift(ctx,group,sub);if(saved)showGift(saved);
       open('gift',el('nyGiftButton'));}
     card.addEventListener('click',e=>{if(e.target.closest('#nyGiftButton'))openGift();else if(e.target.closest('#nyReportButton'))openReport();});
     el('nyGiftChoices').addEventListener('click',e=>{const btn=e.target.closest('[data-gift]');if(!btn)return;
       const ctx=season(t()),group=adapter.group(),sub=adapter.sub();if(!giftState(t(),adapter.data(),group,sub,adapter.end).open)return;
       let x=savedGift(ctx,group,sub);if(!x){const chosen=Number(btn.dataset.gift);x={date:ctx.date,group,sub,index:((Math.floor(Math.random()*3)*3)+chosen)%WISHES.length};lastGift=x;try{localStorage.setItem(savedKey(ctx),JSON.stringify(x))}catch(e){}}
-      showGift(x);setText('nyGiftButton','Моё предсказание');scatter();});
+      setText('nyGiftButton','Моё предсказание');animateGift(x);});
+    el('nyReplay').addEventListener('click',()=>{if(displayedGift&&!openingTimer)animateGift(displayedGift);});
     el('nyShare').addEventListener('click',async()=>{const r=cachedReport;if(!r)return;const ctx=season(t());const message=`Мои итоги в Пульсе 🎄\nГруппа ${r.group}${r.sub?' · подгруппа '+r.sub:''}\n${r.studyDays} учебных дней · ${r.pairs} пар · ${r.subjects} предметов\n${r.top?'Чаще всего: '+r.top.name+'\n':''}По расписанию до ${formatDate(r.last)}.\nС Новым ${ctx.targetYear} годом!\nhttps://koovarem-byte.github.io/puls/`;
       try{if(navigator.share){await navigator.share({text:message});setText('nyShareStatus','Готово!');return;}}catch(e){if(e.name==='AbortError')return;}
       try{await navigator.clipboard.writeText(message);setText('nyShareStatus','Итоги скопированы.');}catch(e){el('nyShareText').hidden=false;el('nyShareText').value=message;el('nyShareText').focus();el('nyShareText').select();setText('nyShareStatus','Скопируй выделенный текст.');}});

@@ -10,3 +10,26 @@
 @keyframes nyPop{0%{opacity:0;transform:translate(0,0) rotate(0)}9%{opacity:1}90%{opacity:1}100%{opacity:0;transform:translate(var(--dx),calc(var(--dy) + 52vh)) rotate(var(--spin))}}@keyframes nyReveal{from{transform:translateY(7px) scale(.96);opacity:.3}to{transform:none;opacity:1}}
 @media(max-width:350px){.ny-holiday{padding:16px}.ny-cardtop{grid-template-columns:1fr 60px;gap:7px}.ny-present-art{transform:scale(.8) rotate(-8deg);transform-origin:center left}.ny-actionrow{flex-direction:column}.ny-dialog{padding:18px}.ny-metric{padding:11px 5px}#nyStat.ny-active .hint{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.ny-holiday *,#nyStat.ny-active *,.ny-dialog *,.ny-confetti i{animation:none!important;transition:none!important}.ny-confetti{display:none}}
+/* Three real illustrated boxes and a staged unboxing, no external dependencies. */
+.ny-mini{--box:#be4950;--box-dark:#842d3f;--lid:#eb7776;--ribbon:#f8d48a;display:block;position:relative;width:65px;height:71px;margin:0 auto 9px;filter:drop-shadow(0 9px 10px #02191375)}
+.ny-mini.gift-green{--box:#3d9564;--box-dark:#20664a;--lid:#65ba82;--ribbon:#f4df9b}
+.ny-mini.gift-blue{--box:#537caf;--box-dark:#324e8d;--lid:#83a8dc;--ribbon:#e7d4a0}
+.ny-mini i{position:absolute;left:8%;right:8%;top:38%;bottom:4%;border-radius:5px;background:linear-gradient(90deg,transparent 39%,var(--ribbon) 39% 61%,transparent 61%),linear-gradient(135deg,var(--box),var(--box-dark));box-shadow:inset -5px 0 8px #0002,inset 0 -3px 4px #0002}
+.ny-mini b{position:absolute;left:2%;right:2%;top:29%;height:22%;border-radius:5px;background:linear-gradient(90deg,transparent 40%,var(--ribbon) 40% 60%,transparent 60%),linear-gradient(135deg,var(--lid),var(--box));box-shadow:0 4px 5px #0003;transform-origin:10% 100%}
+.ny-mini em{position:absolute;left:45%;top:22%;width:13%;height:14%;background:var(--ribbon);border-radius:50%;transform-origin:50% 80%}
+.ny-mini em:before,.ny-mini em:after{content:"";position:absolute;top:-78%;width:23px;height:19px;border:5px solid var(--ribbon);border-radius:60% 65% 10% 70%;box-sizing:border-box}
+.ny-mini em:before{right:60%;transform:rotate(22deg)}.ny-mini em:after{left:60%;transform:scaleX(-1) rotate(22deg)}
+.ny-gifts button{padding-top:16px;min-height:119px}
+.ny-reveal-stage{height:211px;position:relative;display:grid;place-items:center;isolation:isolate;margin:14px 0 4px;overflow:hidden;border-radius:20px;background:radial-gradient(ellipse at 50% 53%,#f2d59424,transparent 66%)}
+.ny-unbox{transform:scale(1.7);transform-origin:center 50%;margin:16px 0 0;z-index:2;animation:nyShake .55s ease both}
+.ny-unbox b,.ny-unbox em{animation:nyLid .55s .52s cubic-bezier(.15,.55,.3,1) both}
+.ny-rays{position:absolute;width:185px;height:185px;border-radius:50%;background:repeating-conic-gradient(from 7deg,#f8dda84c 0 8deg,transparent 8deg 25deg);mask-image:radial-gradient(circle,#000 6%,transparent 73%);animation:nyRays .7s .48s both}
+.ny-spark{position:absolute;z-index:3;font-size:30px;color:#ffe5a7;text-shadow:0 0 18px #f4d28d;animation:nySpark .6s .5s both}.ny-spark.a{top:20px;left:20%}.ny-spark.b{top:35px;right:17%;font-size:23px}.ny-spark.c{bottom:24px;right:25%;font-size:17px}
+.ny-replay{display:inline-block;margin-top:18px;border:1px solid #e8d39b66;border-radius:12px;padding:10px 14px;background:#ffffff0b;color:#fce5a9;font-size:12px;font-weight:800;cursor:pointer}
+.ny-replay:hover{background:#ffffff18}
+@keyframes nyShake{0%,100%{transform:scale(1.7) rotate(0)}20%,60%{transform:scale(1.72) rotate(-8deg)}40%,80%{transform:scale(1.72) rotate(8deg)}}
+@keyframes nyLid{0%{transform:translateY(0)}100%{transform:translate(-12px,-38px) rotate(-30deg)}}
+@keyframes nyRays{from{transform:scale(.3) rotate(-18deg);opacity:0}to{transform:scale(1.5) rotate(18deg);opacity:1}}
+@keyframes nySpark{from{opacity:0;transform:scale(.1)}to{opacity:1;transform:scale(1)}}
+@keyframes nyPop{0%{opacity:0;transform:translate(0,0) rotate(0)}9%{opacity:1}55%{opacity:1;transform:translate(var(--dx),calc(var(--dy) - 25px)) rotate(var(--spin))}100%{opacity:0;transform:translate(var(--dx),calc(var(--dy) + 52vh)) rotate(calc(var(--spin) + 180deg))}}
+@media(max-width:350px){.ny-mini{width:53px;height:62px}.ny-gifts button{font-size:12px}}

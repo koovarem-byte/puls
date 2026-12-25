@@ -51,3 +51,19 @@ assert.deepEqual([report.studyDays,report.pairs,report.classHours,report.subject
 assert.equal(holiday.report(sample,'401Б','2',2026).pairs,3);
 assert.equal(holiday.report(sample,'unknown','',2026),null);
 console.log('Новый год: границы сезона, полночь МСК, подарок, подгруппы и итоги — OK');
+
+// Seasonal defaults and opt-out are reversible and never alter the classic preference.
+const theme=require('../theme.js');
+const prefs=new Map([['theme','purple']]);
+const store={getItem:k=>prefs.get(k)||null,setItem:(k,v)=>prefs.set(k,v)};
+const before=msk('2026-12-19T23:59:59'),during=msk('2026-12-20T00:00:00'),after=msk('2027-01-09T00:00:00');
+assert.equal(theme.current(store,before),'purple');
+assert.equal(theme.current(store,during),'winter');
+assert.equal(theme.choose(store,'med',during),'med');assert.equal(theme.current(store,during),'med');
+assert.equal(theme.choose(store,'winter',during),'winter');assert.equal(theme.current(store,after),'med');
+assert.equal(theme.current(store,msk('2027-12-20T00:00:00')),'winter');
+assert.equal(theme.seasonKey(msk('2027-01-08T23:59:59')),theme.seasonKey(during));
+assert.equal(theme.branding('med',during),true);assert.equal(theme.branding('med',after),false);
+assert.equal(theme.branding('winter',after),true);
+assert.equal(theme.current(null,during),'winter');
+console.log('Темы: сезон, выбор, возврат к классике, иконка — OK');
