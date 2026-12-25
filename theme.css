@@ -41,7 +41,7 @@ body.winter #qSheet input,body.winter #qSheet textarea{background:#081f1a}
 body.winter #qSheet input:focus,body.winter #qSheet textarea:focus{border-color:#f1d89c}
 body.winter .ny-holiday{background:radial-gradient(ellipse at 96% 8%,#386a45,transparent 60%),linear-gradient(140deg,#1d5038,#0c3025);border-color:#849768}
 body.winter .ny-dialog{background:radial-gradient(ellipse at 100% 0%,#315d42,transparent 68%),linear-gradient(150deg,#173e30,#0b2820)}
-body.season-icon .puls-app-icon{filter:none!important}
+body.themed-icon .puls-app-icon{filter:none!important}
 .theme-dialog{border:1px solid var(--line2);border-radius:24px;padding:22px;width:min(92vw,400px);background:var(--bg);color:var(--txt);margin:auto;box-shadow:0 20px 70px #0007}
 .theme-dialog::backdrop{background:#061711bc;backdrop-filter:blur(5px)}
 .theme-dialog h2{font-family:Unbounded,Manrope,sans-serif;font-size:20px;margin:2px 38px 16px 0}

@@ -25,17 +25,21 @@
     if(!k||v!=='winter')set(s,'theme',v);
     return v;
   }
-  function branding(v,ms=Date.now()){return v==='winter'||!!seasonKey(ms)}
-  function paint(v,ms=Date.now()){
-    const festive=branding(v,ms),body=document.body,html=document.documentElement;
-    for(const node of [body,html])if(node){node.classList.toggle('med',v==='med');node.classList.toggle('winter',v==='winter');node.classList.toggle('season-icon',festive);}
+  const ASSETS={
+    med:{icon:'icons/med-64.png',type:'image/png',apple:'icons/med-180.png',brand:'icons/med-192.png',manifest:'manifest-med.webmanifest'},
+    purple:{icon:'icons/icon.svg',type:'image/svg+xml',apple:'icons/apple-touch-icon.png',brand:'icons/icon.svg',manifest:'manifest.webmanifest'},
+    winter:{icon:'icons/winter-64.png',type:'image/png',apple:'icons/winter-180.png',brand:'icons/winter-192.png',manifest:'manifest-winter.webmanifest'}
+  };
+  function branding(v){return ASSETS[valid(v)?v:'med'];}
+  function paint(v){
+    const art=branding(v),body=document.body,html=document.documentElement;
+    for(const node of [body,html])if(node){node.classList.toggle('med',v==='med');node.classList.toggle('winter',v==='winter');node.classList.remove('season-icon');node.classList.add('themed-icon');}
     document.querySelector('meta[name="theme-color"]').content=colors[v]||colors.med;
     const icon=document.querySelector('link[rel="icon"]'),apple=document.querySelector('link[rel="apple-touch-icon"]'),manifest=document.querySelector('link[rel="manifest"]');
     const attr=(node,key,value)=>{if(node&&node.getAttribute(key)!==value)node.setAttribute(key,value)};
-    attr(icon,'href',festive?'icons/winter-64.png':'icons/icon.svg');attr(icon,'type',festive?'image/png':'image/svg+xml');
-    attr(apple,'href',festive?'icons/winter-180.png':'icons/apple-touch-icon.png');
-    attr(manifest,'href',festive?'manifest-winter.webmanifest':'manifest.webmanifest');
-    document.querySelectorAll('.puls-app-icon').forEach(img=>attr(img,'src',festive?'icons/winter-192.png':'icons/icon.svg'));
+    attr(icon,'href',art.icon);attr(icon,'type',art.type);
+    attr(apple,'href',art.apple);attr(manifest,'href',art.manifest);
+    document.querySelectorAll('.puls-app-icon').forEach(img=>attr(img,'src',art.brand));
   }
   function init({read,change}){
     const btn=document.getElementById('themeBtn'),dialog=document.getElementById('themeDialog');

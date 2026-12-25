@@ -33,3 +33,6 @@
 @keyframes nySpark{from{opacity:0;transform:scale(.1)}to{opacity:1;transform:scale(1)}}
 @keyframes nyPop{0%{opacity:0;transform:translate(0,0) rotate(0)}9%{opacity:1}55%{opacity:1;transform:translate(var(--dx),calc(var(--dy) - 25px)) rotate(var(--spin))}100%{opacity:0;transform:translate(var(--dx),calc(var(--dy) + 52vh)) rotate(calc(var(--spin) + 180deg))}}
 @media(max-width:350px){.ny-mini{width:53px;height:62px}.ny-gifts button{font-size:12px}}
+
+/* A gift is a single concise prediction; no extra copy or replay control. */
+.ny-wish{padding:30px 18px;margin-top:22px;min-height:140px;display:grid;align-content:center;justify-items:center}.ny-wish h3{margin:0;font-size:clamp(20px,5.5vw,25px)}.ny-gifts button:disabled{opacity:.7;cursor:default}

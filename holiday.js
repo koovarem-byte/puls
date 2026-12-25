@@ -8,16 +8,35 @@
   const MSK=3*60*60*1000;
   const END=[510,605,710,835,940,1065,1170]; // end of class hour, pairs 1–6
   const WISHES=[
-    ['Твой {год} — год уверенности','Пусть билет на экзамене окажется знакомым, практика — спокойной, а сердце бьётся в правильном ритме.'],
-    ['Диагноз: хроническая удача','Показания к применению: больше смеха, тёплых встреч и хороших новостей. Дозировка — без ограничений.'],
-    ['В {год} всё срастётся','Даже самые сложные темы окажутся понятными. И пусть кофе не успевает остыть до начала пары.'],
-    ['Курс на пятёрки','Пусть будет меньше дедлайнов, больше зачётов и хотя бы одно совершенно неожиданное приятное событие.'],
-    ['Рецепт на счастье','Совмещать сон, друзей и любимое дело. Принимать ежедневно, особенно в дни, когда хочется всё бросить.'],
-    ['Новая глава','Пусть следующий год принесёт людей, с которыми тепло, и моменты, которые захочется запомнить.'],
-    ['Суперсила разблокирована','Твоя суперсила — пережить непростую учёбу с чувством юмора. Пусть в новом году она не подводит.'],
-    ['Всё по пульсу','Пусть ритм жизни будет комфортным, перемены длиннее, а хорошие новости приходят чаще звонков.'],
-    ['Счастливый билет','В новом году пусть везёт в мелочах: автобус вовремя, любимый кабинет свободен, а контрольная — на знакомую тему.']
+    'Твой {год} — год уверенности',
+    'Диагноз: хроническая удача',
+    'В {год} всё срастётся',
+    'Курс на пятёрки',
+    'Рецепт на счастье',
+    'Новая глава',
+    'Суперсила разблокирована',
+    'Всё по пульсу',
+    'Счастливый билет'
   ];
+  // Same key as the previous version, so an already opened gift is never reset.
+  const giftKey=year=>`puls.holiday.gift.${year}`;
+  function readGift(storage,year){
+    try{
+      const x=JSON.parse(storage.getItem(giftKey(year))||'null');
+      if(x&&Number.isInteger(x.index)&&WISHES[x.index])return x;
+    }catch(e){}
+    return null;
+  }
+  function claimGift(storage,year,chosen,rng=Math.random){
+    const existing=readGift(storage,year);
+    if(existing)return {gift:existing,fresh:false};
+    if(!Number.isInteger(chosen)||chosen<0||chosen>2)return null;
+    const gift={year,index:(Math.floor(rng()*3)*3+chosen)%WISHES.length};
+    try{storage.setItem(giftKey(year),JSON.stringify(gift));}catch(e){}
+    const persisted=readGift(storage,year);
+    // If another tab claimed first, use that result rather than another wish.
+    return {gift:persisted||gift,fresh:!persisted||persisted.index===gift.index};
+  }
   const pad=x=>String(x).padStart(2,'0');
   function moscow(ms){return new Date(ms+MSK)}
   function dayKey(ms){return moscow(ms).toISOString().slice(0,10)}
@@ -81,12 +100,18 @@
     if(!card||!stat||!dialog)return false;
     const reduce=()=>window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const t=()=>Date.now();
-    let shownYear=null,lastSecond=null,lastState='',lastGift=null,mode='',returnFocus=null,cachedReport=null,celebrated=false,openingTimer=null,displayedGift=null,scatterTimer=null;
-    const savedKey=ctx=>`puls.holiday.gift.${ctx.targetYear}`;
-    function savedGift(ctx,group,sub){
-      try{const x=JSON.parse(localStorage.getItem(savedKey(ctx))||'null');if(x&&x.date===ctx.date&&x.group===group&&x.sub===sub&&Number.isInteger(x.index)&&WISHES[x.index])return x;}catch(e){}
-      if(lastGift&&lastGift.date===ctx.date&&lastGift.group===group&&lastGift.sub===sub)return lastGift;
-      return null;
+    let shownYear=null,lastSecond=null,lastState='',mode='',returnFocus=null,cachedReport=null,celebrated=false,openingTimer=null,scatterTimer=null,claiming=false;
+    const storage=(()=>{try{return window.localStorage}catch(e){return null}})();
+    const memory=new Map();
+    function savedGift(ctx){
+      return readGift(storage,ctx.targetYear)||memory.get(ctx.targetYear)||null;
+    }
+    function commitGift(ctx,chosen){
+      const existing=savedGift(ctx);
+      if(existing)return {gift:existing,fresh:false};
+      const result=claimGift(storage,ctx.targetYear,chosen);
+      if(result)memory.set(ctx.targetYear,result.gift);
+      return result;
     }
     function giftMessage(ctx,state){
       switch(state.kind){
@@ -130,11 +155,12 @@
         else {setText('nyHeadline','Новый год уже близко');setText('nySubtitle','Время выдохнуть, подвести итоги и загадать желание.');}
       }
       const group=adapter.group(),sub=adapter.sub(),data=adapter.data();const state=giftState(ms,data,group,sub,adapter.end);
-      const sig=[ctx.date,group,sub,state.kind,state.end].join('|');
+      const already=savedGift(ctx);
+      const sig=[ctx.date,group,sub,state.kind,state.end,already?already.index:'none'].join('|');
       if(sig!==lastState){lastState=sig;
-        setText('nyGiftMessage',giftMessage(ctx,state));const gift=el('nyGiftButton');gift.disabled=!state.open&&state.kind!=='choose';
-        gift.textContent=state.kind==='choose'?'Выбрать группу':state.open?(savedGift(ctx,group,sub)?'Моё предсказание':'Открыть подарок'):'Подарок пока закрыт';
-        gift.classList.toggle('ny-locked',!state.open&&state.kind!=='choose');
+        setText('nyGiftMessage',already?'Твой подарок уже открыт.':giftMessage(ctx,state));const gift=el('nyGiftButton');gift.disabled=!already&&!state.open&&state.kind!=='choose';
+        gift.textContent=already?'Моё предсказание':state.kind==='choose'?'Выбрать группу':state.open?'Открыть подарок':'Подарок пока закрыт';
+        gift.classList.toggle('ny-locked',!already&&!state.open&&state.kind!=='choose');
         el('nyReportButton').textContent=group?'Итоги группы':'Выбрать группу';
       }
       // Confetti exactly on crossing midnight, not repeated on every visit during January.
@@ -158,33 +184,44 @@
       open('report',el('nyReportButton'));
     }
     function showGift(x){
-      displayedGift=x;const wish=WISHES[x.index];el('nyGiftChoices').hidden=true;el('nyRevealStage').hidden=true;el('nyWish').hidden=false;
-      setText('nyWishTitle',wish[0].replace('{год}',String(season(t()).targetYear)));setText('nyWishText',wish[1].replace('{год}',String(season(t()).targetYear)));setText('nyGiftNote','Твоё шуточное предсказание на новый год.');
+      el('nyGiftChoices').hidden=true;el('nyRevealStage').hidden=true;el('nyGiftHeading').hidden=true;el('nyGiftNote').hidden=true;el('nyWish').hidden=false;
+      setText('nyWishTitle',WISHES[x.index].replace('{год}',String(season(t()).targetYear)));
     }
     function animateGift(x){
-      clearTimeout(openingTimer);displayedGift=x;el('nyGiftChoices').hidden=true;el('nyWish').hidden=true;
+      clearTimeout(openingTimer);el('nyGiftChoices').hidden=true;el('nyWish').hidden=true;el('nyGiftHeading').hidden=false;el('nyGiftNote').hidden=false;
       if(reduce()){showGift(x);return;}
       el('nyRevealStage').hidden=false;el('nyOpeningBox').className='ny-mini ny-unbox '+ ['gift-red','gift-green','gift-blue'][x.index%3];
       setText('nyGiftNote','Открываем коробку…');
       openingTimer=setTimeout(()=>{openingTimer=null;if(!dialog.open)return;showGift(x);scatter();},1050);
     }
     function openGift(){const ms=t(),ctx=season(ms),group=adapter.group(),sub=adapter.sub(),state=giftState(ms,adapter.data(),group,sub,adapter.end);if(!ctx.active)return;
+      const saved=savedGift(ctx);
+      if(saved){showGift(saved);open('gift',el('nyGiftButton'));return;}
       if(state.kind==='choose'){adapter.openGroups();return;}if(!state.open){refresh();return;}
-      clearTimeout(openingTimer);el('nyRevealStage').hidden=true;displayedGift=null;
-      setText('nyGiftNote','Выбери одну коробку. Внутри — цифровое пожелание и немного волшебства.');el('nyGiftChoices').hidden=false;el('nyWish').hidden=true;
-      const saved=savedGift(ctx,group,sub);if(saved)showGift(saved);
+      clearTimeout(openingTimer);el('nyRevealStage').hidden=true;el('nyGiftHeading').hidden=false;el('nyGiftNote').hidden=false;
+      setText('nyGiftNote','Выбери один подарок.');el('nyGiftChoices').hidden=false;el('nyWish').hidden=true;
       open('gift',el('nyGiftButton'));}
     card.addEventListener('click',e=>{if(e.target.closest('#nyGiftButton'))openGift();else if(e.target.closest('#nyReportButton'))openReport();});
-    el('nyGiftChoices').addEventListener('click',e=>{const btn=e.target.closest('[data-gift]');if(!btn)return;
-      const ctx=season(t()),group=adapter.group(),sub=adapter.sub();if(!giftState(t(),adapter.data(),group,sub,adapter.end).open)return;
-      let x=savedGift(ctx,group,sub);if(!x){const chosen=Number(btn.dataset.gift);x={date:ctx.date,group,sub,index:((Math.floor(Math.random()*3)*3)+chosen)%WISHES.length};lastGift=x;try{localStorage.setItem(savedKey(ctx),JSON.stringify(x))}catch(e){}}
-      setText('nyGiftButton','Моё предсказание');animateGift(x);});
-    el('nyReplay').addEventListener('click',()=>{if(displayedGift&&!openingTimer)animateGift(displayedGift);});
+    el('nyGiftChoices').addEventListener('click',async e=>{const btn=e.target.closest('[data-gift]');if(!btn||claiming)return;
+      const ctx=season(t()),group=adapter.group(),sub=adapter.sub();if(!giftState(t(),adapter.data(),group,sub,adapter.end).open&&!savedGift(ctx))return;
+      claiming=true;el('nyGiftChoices').querySelectorAll('button').forEach(b=>b.disabled=true);
+      try{
+        const chosen=Number(btn.dataset.gift);
+        // Web Locks serializes first claims across tabs on supporting browsers.
+        let result;
+        if(navigator.locks&&navigator.locks.request){
+          try{result=await navigator.locks.request(giftKey(ctx.targetYear),()=>commitGift(ctx,chosen));}catch(e){result=commitGift(ctx,chosen);}
+        }else result=commitGift(ctx,chosen);
+        if(!result)return;refresh();
+        if(dialog.open&&mode==='gift'){if(result.fresh)animateGift(result.gift);else showGift(result.gift);}
+      }finally{claiming=false;el('nyGiftChoices').querySelectorAll('button').forEach(b=>b.disabled=false);}
+    });
+    window.addEventListener('storage',e=>{const ctx=season(t());if(e.key!==giftKey(ctx.targetYear))return;refresh();const gift=savedGift(ctx);if(gift&&dialog.open&&mode==='gift'&&!openingTimer&&!claiming)showGift(gift);});
     el('nyShare').addEventListener('click',async()=>{const r=cachedReport;if(!r)return;const ctx=season(t());const message=`Мои итоги в Пульсе 🎄\nГруппа ${r.group}${r.sub?' · подгруппа '+r.sub:''}\n${r.studyDays} учебных дней · ${r.pairs} пар · ${r.subjects} предметов\n${r.top?'Чаще всего: '+r.top.name+'\n':''}По расписанию до ${formatDate(r.last)}.\nС Новым ${ctx.targetYear} годом!\nhttps://koovarem-byte.github.io/puls/`;
       try{if(navigator.share){await navigator.share({text:message});setText('nyShareStatus','Готово!');return;}}catch(e){if(e.name==='AbortError')return;}
       try{await navigator.clipboard.writeText(message);setText('nyShareStatus','Итоги скопированы.');}catch(e){el('nyShareText').hidden=false;el('nyShareText').value=message;el('nyShareText').focus();el('nyShareText').select();setText('nyShareStatus','Скопируй выделенный текст.');}});
     refresh();setInterval(()=>{if(!document.hidden)refresh()},1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
     return {refresh};
   }
-  return {season,countdown,dayLessons,giftState,report,init};
+  return {season,countdown,dayLessons,giftState,report,readGift,claimGift,init};
 });

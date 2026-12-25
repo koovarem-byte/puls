@@ -63,7 +63,23 @@ assert.equal(theme.choose(store,'med',during),'med');assert.equal(theme.current(
 assert.equal(theme.choose(store,'winter',during),'winter');assert.equal(theme.current(store,after),'med');
 assert.equal(theme.current(store,msk('2027-12-20T00:00:00')),'winter');
 assert.equal(theme.seasonKey(msk('2027-01-08T23:59:59')),theme.seasonKey(during));
-assert.equal(theme.branding('med',during),true);assert.equal(theme.branding('med',after),false);
-assert.equal(theme.branding('winter',after),true);
+assert.equal(theme.branding('med').icon,'icons/med-64.png');
+assert.equal(theme.branding('purple').icon,'icons/icon.svg');
+assert.equal(theme.branding('winter').icon,'icons/winter-64.png');
+for(const v of ['med','purple','winter'])assert(theme.branding(v).manifest.endsWith('.webmanifest'));
 assert.equal(theme.current(null,during),'winter');
 console.log('Темы: сезон, выбор, возврат к классике, иконка — OK');
+
+// One claim per browser and New Year season, including old records across dates/groups.
+const claims=new Map(),storage={getItem:k=>claims.get(k)||null,setItem:(k,v)=>claims.set(k,v)};
+const first=holiday.claimGift(storage,2027,2,()=>0.5);
+assert.equal(first.fresh,true);assert.equal(first.gift.index,5);
+const second=holiday.claimGift(storage,2027,0,()=>0);
+assert.equal(second.fresh,false);assert.deepEqual(second.gift,first.gift);
+assert.deepEqual(holiday.readGift(storage,2027),first.gift);
+assert.equal(holiday.readGift(storage,2028),null);
+assert.equal(holiday.claimGift(storage,2028,1,()=>0).fresh,true);
+claims.set('puls.holiday.gift.2026',JSON.stringify({date:'2025-12-25',group:'401Б',sub:'',index:4}));
+assert.equal(holiday.claimGift(storage,2026,1,()=>0).gift.index,4);
+assert.equal(holiday.claimGift(storage,2026,1,()=>0).fresh,false);
+console.log('Подарок: один на сезон, повторный вход, старые записи и новый сезон — OK');

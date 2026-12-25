@@ -497,14 +497,14 @@ body.med .brand img,body.med .get img,body.med .app-hero img{filter:hue-rotate(1
     <button type="button" id="nyShare" class="ny-share" disabled>Поделиться итогами</button><textarea id="nyShareText" readonly hidden aria-label="Текст итогов для копирования"></textarea><p class="ny-share-status" id="nyShareStatus" role="status"></p>
   </section>
   <section id="nyGiftPanel" hidden>
-    <div class="ny-eyebrow">✦ Новогодний сюрприз</div><h2>Что тебя ждёт?</h2><p id="nyGiftNote">Выбери одну коробку. Внутри — предсказание.</p>
+    <div class="ny-eyebrow">✦ Новогодний сюрприз</div><h2 id="nyGiftHeading">Что тебя ждёт?</h2><p id="nyGiftNote">Выбери один подарок.</p>
     <div class="ny-gifts" id="nyGiftChoices">
       <button type="button" data-gift="0"><span class="ny-mini gift-red" aria-hidden="true"><i></i><b></b><em></em></span>Подарок 1</button>
       <button type="button" data-gift="1"><span class="ny-mini gift-green" aria-hidden="true"><i></i><b></b><em></em></span>Подарок 2</button>
       <button type="button" data-gift="2"><span class="ny-mini gift-blue" aria-hidden="true"><i></i><b></b><em></em></span>Подарок 3</button>
     </div>
     <div id="nyRevealStage" class="ny-reveal-stage" hidden aria-hidden="true"><span class="ny-rays"></span><div class="ny-mini ny-unbox gift-red" id="nyOpeningBox"><i></i><b></b><em></em></div><span class="ny-spark a">✦</span><span class="ny-spark b">✧</span><span class="ny-spark c">✦</span></div>
-    <div class="ny-wish" id="nyWish" hidden><div role="status"><span class="mark" aria-hidden="true">✦</span><h3 id="nyWishTitle"></h3><p id="nyWishText"></p></div><button type="button" id="nyReplay" class="ny-replay">✦ Повторить открытие</button></div>
+    <div class="ny-wish" id="nyWish" hidden role="status"><span class="mark" aria-hidden="true">✦</span><h3 id="nyWishTitle"></h3></div>
   </section>
   <div class="ny-confetti ny-dialog-confetti" id="nyDialogConfetti" aria-hidden="true"></div>
 </dialog>
