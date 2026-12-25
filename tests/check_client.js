@@ -58,13 +58,14 @@ const prefs=new Map([['theme','purple']]);
 const store={getItem:k=>prefs.get(k)||null,setItem:(k,v)=>prefs.set(k,v)};
 const before=msk('2026-12-19T23:59:59'),during=msk('2026-12-20T00:00:00'),after=msk('2027-01-09T00:00:00');
 assert.equal(theme.current(store,before),'purple');
+prefs.set('puls.theme.season.2027','med'); // old seasonal choice must not suppress the final rollout
 assert.equal(theme.current(store,during),'winter');
 assert.equal(theme.choose(store,'med',during),'med');assert.equal(theme.current(store,during),'med');
 assert.equal(theme.choose(store,'winter',during),'winter');assert.equal(theme.current(store,after),'med');
 assert.equal(theme.current(store,msk('2027-12-20T00:00:00')),'winter');
 assert.equal(theme.seasonKey(msk('2027-01-08T23:59:59')),theme.seasonKey(during));
 assert.equal(theme.branding('med').icon,'icons/med-64.png');
-assert.equal(theme.branding('purple').icon,'icons/icon.svg');
+assert.equal(theme.branding('purple').icon,'icons/icon.svg');assert.equal(theme.branding('purple').manifest,'manifest-blue.webmanifest');
 assert.equal(theme.branding('winter').icon,'icons/winter-64.png');
 for(const v of ['med','purple','winter'])assert(theme.branding(v).manifest.endsWith('.webmanifest'));
 assert.equal(theme.current(null,during),'winter');
@@ -83,3 +84,14 @@ claims.set('puls.holiday.gift.2026',JSON.stringify({date:'2025-12-25',group:'401
 assert.equal(holiday.claimGift(storage,2026,1,()=>0).gift.index,4);
 assert.equal(holiday.claimGift(storage,2026,1,()=>0).fresh,false);
 console.log('Подарок: один на сезон, повторный вход, старые записи и новый сезон — OK');
+
+// Self-contained shell and manifest compatibility preserve existing shortcuts.
+const release=JSON.parse(fs.readFileSync('release.json','utf8')).version;
+assert(html.includes('<meta name="puls-release" content="'+release+'">'));
+for(const [path,tag] of [['theme.js','script'],['holiday.js','script'],['release.js','script'],['theme.css','style'],['holiday.css','style']]){
+  assert(html.includes('<!-- INLINE:'+path+' -->\n<'+tag+'>\n'+fs.readFileSync(path,'utf8').trimEnd()+'\n</'+tag+'>'));
+}
+for(const path of ['manifest.webmanifest','manifest-blue.webmanifest','manifest-med.webmanifest','manifest-winter.webmanifest']){
+  const m=JSON.parse(fs.readFileSync(path,'utf8'));assert.equal(m.id,'./');assert.equal(m.start_url,'./');assert.equal(m.scope,'./');
+}
+console.log('Релиз: цельная HTML-оболочка, отдельные манифесты с прежней идентичностью — OK');

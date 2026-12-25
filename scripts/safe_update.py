@@ -53,7 +53,9 @@ def main():
         for command in ([sys.executable, '-m', 'compileall', '-q', 'scripts'],
                         [sys.executable, 'tests/check_parse.py'],
                         [sys.executable, 'tests/check_refresh.py'],
+                        [sys.executable, 'scripts/build_shell.py', '--check'],
                         ['node', 'tests/check_client.js'],
+                        ['node', 'tests/check_worker.js'],
                         [sys.executable, 'scripts/update.py']):
             run = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, timeout=420)
             print(run.stdout, flush=True)

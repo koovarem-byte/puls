@@ -11,9 +11,15 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 import safe_update
 import update
+import update_manifest
 
 
 class RefreshTests(unittest.TestCase):
+    def test_existing_shortcut_manifest_season_boundary(self):
+        for month, day, expected in [(12,19,'blue'),(12,20,'winter'),(1,8,'winter'),(1,9,'blue')]:
+            now=datetime.datetime(2027,month,day,0,0,tzinfo=safe_update.MSK)
+            self.assertEqual(update_manifest.seasonal_manifest(now),f'manifest-{expected}.webmanifest')
+
     def test_only_official_google_spreadsheet_links(self):
         parser = update.SourceLinks()
         parser.feed('''<a href="https://docs.google.com/spreadsheets/d/new-id/edit?gid=1">1</a>

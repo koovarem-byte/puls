@@ -10,7 +10,7 @@
   const valid=x=>Object.hasOwn(names,x);
   function seasonKey(ms){
     const d=new Date(ms+10800000),m=d.getUTCMonth()+1,day=d.getUTCDate(),y=d.getUTCFullYear();
-    return m===12&&day>=20?'puls.theme.season.'+(y+1):m===1&&day<=8?'puls.theme.season.'+y:null;
+    return m===12&&day>=20?'puls.theme.season.'+(y+1)+'.r3':m===1&&day<=8?'puls.theme.season.'+y+'.r3':null;
   }
   const get=(s,k)=>{try{return s.getItem(k)}catch(e){return null}};
   const set=(s,k,v)=>{try{s.setItem(k,v)}catch(e){}};
@@ -27,7 +27,7 @@
   }
   const ASSETS={
     med:{icon:'icons/med-64.png',type:'image/png',apple:'icons/med-180.png',brand:'icons/med-192.png',manifest:'manifest-med.webmanifest'},
-    purple:{icon:'icons/icon.svg',type:'image/svg+xml',apple:'icons/apple-touch-icon.png',brand:'icons/icon.svg',manifest:'manifest.webmanifest'},
+    purple:{icon:'icons/icon.svg',type:'image/svg+xml',apple:'icons/apple-touch-icon.png',brand:'icons/icon.svg',manifest:'manifest-blue.webmanifest'},
     winter:{icon:'icons/winter-64.png',type:'image/png',apple:'icons/winter-180.png',brand:'icons/winter-192.png',manifest:'manifest-winter.webmanifest'}
   };
   function branding(v){return ASSETS[valid(v)?v:'med'];}

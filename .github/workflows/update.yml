@@ -27,11 +27,13 @@ jobs:
       - run: python scripts/safe_update.py
         id: refresh
         continue-on-error: true
+      - name: Обновить иконку ранее установленных приложений
+        run: python scripts/update_manifest.py
       - name: Сохранить, если расписание изменилось
         run: |
           git config user.name "puls-bot"
           git config user.email "puls-bot@users.noreply.github.com"
-          git add data.json status.json cache/latest.xlsx
+          git add data.json status.json cache/latest.xlsx manifest.webmanifest
           git diff --cached --quiet && exit 0
           git commit -m "Проверка расписания"
           for i in 1 2 3 4; do
