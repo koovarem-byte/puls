@@ -1,15 +1,52 @@
-// Пульс: всегда берём свежую версию из сети, кэш — только если нет интернета.
-const CACHE = 'puls-v24';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'data.json'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: 'reload'}))))); self.skipWaiting(); });
+// Network first. Offline fallback is explicit, type-correct and bounded.
+const CACHE = 'puls-v25';
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'data.json', 'status.json'];
+const scope = new URL(self.registration.scope);
+const canonical = u => new URL(u, scope).href;
+const KEYS = new Set(SHELL.map(canonical));
+self.addEventListener('install', e => {
+  // Missing optional resources must not prevent a repaired worker activating.
+  e.waitUntil(caches.open(CACHE).then(async c => {
+    await Promise.allSettled(SHELL.map(async path => {
+      const key = canonical(path), res = await fetch(key, {cache:'reload'});
+      if(res.ok) await c.put(key,res);
+    }));
+    await self.skipWaiting();
+  }));
+});
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil((async () => {
+    for (const k of await caches.keys()) if (k.startsWith('puls-') && k!==CACHE) await caches.delete(k);
+    await self.clients.claim();
+  })());
 });
 self.addEventListener('fetch', e => {
-  const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
-  e.respondWith(fetch(req, {cache: 'no-store'}).then(res => {
-    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
-    return res;
-  }).catch(() => caches.match(req, {ignoreSearch: true}).then(r => r || caches.match('index.html'))));
+  const req=e.request, url=new URL(req.url);
+  if(req.method!=='GET'||url.origin!==scope.origin||!url.pathname.startsWith(scope.pathname)) return;
+  // Ignore cache-busting query strings, but never confuse JSON and HTML.
+  url.search='';url.hash='';
+  const key=url.href;
+  const isJson=key===canonical('data.json')||key===canonical('status.json');
+  const known=KEYS.has(key)||req.mode==='navigate';
+  if(!known) return;
+  e.respondWith((async()=>{
+    const cache=await caches.open(CACHE);
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),8000);
+    try {
+      const response=await fetch(req,{cache:'no-store',signal:controller.signal});
+      if(!response.ok) throw Error('HTTP '+response.status);
+      if(isJson && !(response.headers.get('content-type')||'').includes('json')) throw Error('Expected JSON');
+      // Don't store broken JSON even if a CDN serves HTTP 200.
+      if(isJson){const data=await response.clone().json();if(!data||typeof data!=='object'||(key===canonical('data.json')&&(!data.groups||!Object.keys(data.groups).length))||(key===canonical('status.json')&&!data.checked&&!data.last_success)) throw Error('Invalid JSON');}
+      if(KEYS.has(key)) await cache.put(key,response.clone()).catch(()=>{});
+      return response;
+    } catch (error) {
+      const stored=await cache.match(key) || (req.mode==='navigate' ? await cache.match(canonical('./')) || await cache.match(canonical('index.html')) : null);
+      if(!stored) return new Response(isJson?'{}':'Offline',{status:503,headers:{'Content-Type':isJson?'application/json':'text/plain'}});
+      if(!isJson) return stored;
+      const headers=new Headers(stored.headers);headers.set('X-Puls-Cache','fallback');
+      return new Response(stored.body,{status:stored.status,statusText:stored.statusText,headers});
+    } finally {clearTimeout(timeout)}
+  })());
 });

@@ -204,6 +204,7 @@ def parse_sheet(ws):
 
 def parse(path):
     WARN.clear()
+    _fill_cache.clear()
     wb = openpyxl.load_workbook(path, data_only=True, keep_links=False)
     out = {}
     for ws in wb.worksheets:

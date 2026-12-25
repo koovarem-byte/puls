@@ -216,6 +216,9 @@ button{font:inherit}
 .meta-row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px}
 .mchip{font:inherit;font-size:12px;font-weight:800;padding:7px 11px;border-radius:999px;border:1px solid var(--line2);background:rgba(255,255,255,.05);color:var(--mut)}
 button.mchip{cursor:pointer;color:var(--txt)}
+button.mchip:disabled{opacity:.6;cursor:wait}
+.schedule-warning{font-size:13px;font-weight:700;line-height:1.45;color:var(--txt);padding:10px 12px;margin:6px 0;border:1px solid #d99028;border-radius:12px;background:rgba(222,143,35,.12)}
+.day.unknown{opacity:.7;border-style:dashed}
 .mchip.sub{background:rgba(255,192,97,.1);border-color:rgba(255,192,97,.4);color:#ffd99a}
 .more{margin-top:8px;font-size:12.5px;color:var(--mut);font-weight:600;line-height:1.45;text-align:center}
 .more summary{cursor:pointer;font-weight:800;list-style:none;font-size:12px;opacity:.85}
@@ -473,6 +476,43 @@ if(METRIKA_ID&&location.protocol==="https:"){
 const BELLS = [[1,"08:30","10:05"],[2,"10:15","11:50"],[3,"12:20","13:55"],[4,"14:05","15:40"],[5,"16:10","17:45"],[6,"17:55","19:30"]];
 const HOLIDAYS = {"11-04":"День народного единства","12-31":"Новый год","01-01":"Новый год","01-02":"Новогодние каникулы","01-07":"Рождество","02-23":"День защитника Отечества","03-08":"8 Марта","05-01":"Праздник Весны и Труда","05-09":"День Победы","06-12":"День России"};
 let DATA = window.PULS_DATA || null;
+let PULS_STATUS = null, syncIssue = "", syncBusy = false, booted = false;
+const SNAPSHOT_KEY = "puls.schedule.v1";
+const STALE_MS = 40 * 60 * 1000;
+function validTimestamp(value) { return typeof value === "string" && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(value) && Number.isFinite(Date.parse(value.replace(" ", "T")+":00+03:00")); }
+function usableData(d) {
+  return !!(d && validTimestamp(d.updated) && d.groups && typeof d.groups === "object" && !Array.isArray(d.groups) && Object.keys(d.groups).length &&
+    Object.entries(d.groups).every(([g,days]) => /^\d{3}[А-Я]?$/.test(g) && days && typeof days === "object" && !Array.isArray(days) &&
+      Object.entries(days).every(([day,lessons]) => /^\d{4}-\d{2}-\d{2}$/.test(day) && Array.isArray(lessons) && lessons.every(l => l && Number.isInteger(l.a) && l.a>=0 && l.a<=6 && typeof l.s === "string" && l.s.trim() && (l.b==null || (Number.isInteger(l.b) && l.b>l.a && l.b<=6)) && (!l.start || /^\d{2}:\d{2}$/.test(l.start))))));
+}
+function validStatus(s) { return !!(s && validTimestamp(s.last_success || s.checked) && (!s.state || ["ok","error"].includes(s.state))); }
+function snapshot() { try { const x=JSON.parse(localStorage.getItem(SNAPSHOT_KEY)||"null"); return x && usableData(x.data) ? x : null; } catch(e) { return null; } }
+function rememberSnapshot() { if (!usableData(DATA)) return; try { localStorage.setItem(SNAPSHOT_KEY,JSON.stringify({data:DATA,status:PULS_STATUS})); } catch(e) {} }
+function checkedLabel() {
+  const checked=PULS_STATUS && (PULS_STATUS.last_success || PULS_STATUS.checked);
+  return validTimestamp(checked) ? `${checked.slice(8,10)}.${checked.slice(5,7)} в ${checked.slice(11)} МСК` : "неизвестно";
+}
+function healthMessage() {
+  if (!usableData(DATA)) return syncBusy ? "Загружаем расписание…" : "Расписание пока недоступно. Повтори попытку.";
+  if (syncIssue) return syncIssue;
+  if (!PULS_STATUS) return "Не удалось подтвердить актуальность расписания.";
+  if (PULS_STATUS.state === "error") return "Автообновление не удалось. Показана последняя рабочая версия.";
+  const checked=PULS_STATUS.last_success || PULS_STATUS.checked;
+  if (!validTimestamp(checked) || Date.now()-Date.parse(checked.replace(" ","T")+":00+03:00")>STALE_MS) return "Давно не было успешной проверки. Сверься с таблицей колледжа.";
+  return "";
+}
+function displayTime(v) { return validTimestamp(v) ? v+" МСК" : "—"; }
+async function fetchJSON(path, validate) {
+  const controller = new AbortController();
+  const timer = setTimeout(()=>controller.abort(), 12000);
+  try {
+    const response = await fetch(path+"?t="+Date.now(), {cache:"no-store",signal:controller.signal});
+    if (!response.ok) throw Error(path+": HTTP "+response.status);
+    const data = await response.json();
+    if (!validate(data)) throw Error(path+": неверный формат");
+    return {data,cached:response.headers.get("X-Puls-Cache")==="fallback"};
+  } finally { clearTimeout(timer); }
+}
 
 /* ===== Даты ===== */
 const DOW=["Вс","Пн","Вт","Ср","Чт","Пт","Сб"], DOWF=["воскресенье","понедельник","вторник","среда","четверг","пятница","суббота"];
@@ -489,7 +529,8 @@ function pairNow(m){for(const b of BELLS){const s=toMin(b[1]),e=toMin(b[2]);if(m
 const plural=(n,a,b,c)=>{n=Math.abs(n)%100;const k=n%10;if(n>10&&n<20)return c;if(k>1&&k<5)return b;if(k===1)return a;return c};
 const cap=s=>s[0].toUpperCase()+s.slice(1);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const now=()=>new Date();
+// В расписании колледжа время московское, даже если телефон в ином часовом поясе.
+const now=()=>{const t=new Date();return new Date(t.getTime()+(180+t.getTimezoneOffset())*60000)};
 const holiday=d=>HOLIDAYS[iso(d).slice(5)];
 
 /* ===== Шутки ===== */
@@ -544,24 +585,28 @@ function listHTML(list,isToday,date){
   }).join("");
 }
 function infoHTML(list){
-  const raw = list&&group ? (G()[iso(fromIso(selDay||iso(now())))]||[]) : [];
   const hasSub = list&&(list.some(l=>l.g)||(sub&&Object.values(G()).some(v=>Array.isArray(v)&&v.some(l=>l.g))));
-  const chk=window.PULS_CHECKED||(DATA&&DATA.updated)||"";
+  const warning=healthMessage();
   let h='<div class="meta-row">';
   if(hasSub) h+=`<button class="mchip sub" data-open-groups>👥 ${sub?sub+" подгруппа · сменить":"Выбрать подгруппу"}</button>`;
-  if(list&&list.length&&chk) h+=`<span class="mchip">🔄 проверено ${chk.slice(8,10)}.${chk.slice(5,7)} в ${chk.slice(11)}</span>`;
+  h+=`<span class="mchip">🔄 Проверено: ${esc(checkedLabel())}</span>`;
+  if(!window.PULS_DATA) h+=`<button class="mchip" data-refresh ${syncBusy?'disabled':''}>${syncBusy?'Проверяем…':'Обновить'}</button>`;
   h+='</div>';
-  if(list&&list.length) h+=`<details class="more"><summary>Откуда расписание?</summary>Из таблицы колледжа, Пульс проверяет её каждые 10 минут. Подгруппы тоже из таблицы. Бывают изменения в последний момент, сверяйся с чатом группы или старостой</details>`;
+  if(warning) h+=`<div class="schedule-warning" role="status">⚠️ ${esc(warning)}</div>`;
+  const through=PULS_STATUS?.source_through;
+  if(typeof through==="string" && /^\d{4}-\d{2}-\d{2}$/.test(through)) h+=`<div class="meta-row"><span class="mchip">В источнике до ${esc(through.slice(8,10)+"."+through.slice(5,7)+"."+through.slice(0,4))}</span></div>`;
+  h+=`<details class="more"><summary>Откуда расписание?</summary>Из <a href="https://pskms.narod.ru/rasp.htm" target="_blank" rel="noopener">таблицы колледжа</a>. Пульс автоматически проверяет её, но изменения в колледже могут появиться в любой момент.</details>`;
   return h;
 }
 function emptyHTML(d){
-  const h=holiday(d), known=allDates(), k=iso(d);
+  const known=allDates(), k=iso(d), published=dayOf(d);
   let t;
-  if(d.getDay()===0) t=["😴","Воскресенье",pick(J.sunday)];
-  else if(h) t=["🎉","Праздник!",`${h}: пар нет, отдыхай`];
-  else if(!known.length||k>known[known.length-1]) t=["👀","Скоро появится","Колледж ещё не выложил расписание на этот день. Как выложит, оно сразу будет здесь"];
-  else if(k<known[0]) t=["📭","Нет данных","Расписание начинается с 1 сентября"];
-  else t=["😴","Пар нет",pick(J.free)];
+  if(!usableData(DATA)) t=["⚠️","Нет соединения с расписанием","Попробуй обновить. Если не поможет, открой исходную таблицу колледжа."];
+  else if(!group) t=["👀","Выбери группу","Так Пульс покажет именно твои пары."];
+  else if(published!==null && !published.length) t=["😴","Пар нет","В опубликованном расписании для этой группы и даты занятий нет."];
+  else if(d.getDay()===0) t=["😴","Воскресенье",pick(J.sunday)];
+  else if(k<known[0]) t=["📭","Нет данных","На эту дату расписание не сохранено."];
+  else t=["👀","Расписание не опубликовано","В загруженной таблице нет записи на этот день. Это не означает, что пар точно нет."];
   return `<div class="empty"><div class="em">${t[0]}</div><b>${t[1]}</b>${t[2]}</div>`;
 }
 function jokeFor(list){
@@ -574,19 +619,22 @@ function jokeFor(list){
 function renderToday(){
   const d=now(), m=d.getHours()*60+d.getMinutes();
   document.getElementById("todayPill").textContent=`${DOWF[d.getDay()]}, ${d.getDate()} ${MON[d.getMonth()]}`;
-  const list=dayOf(d)||[];
+  const published=dayOf(d), list=published||[];
   const lastEnd=list.length?Math.max(...list.map(l=>toMin(span(l)[1]))):0;
   let target=list,tDate=d,head="Сегодня";
   if(!list.length||m>lastEnd){
     target=[]; for(let i=1;i<15;i++){const dd=addD(d,i),v=dayOf(dd); if(v&&v.length){target=v;tDate=dd;break}}
     if(target.length) head=iso(tDate)===iso(addD(d,1))?"Завтра":`${cap(DOWF[tDate.getDay()])}, ${tDate.getDate()} ${MON[tDate.getMonth()]}`;
+    else {target=list;tDate=d}
   }
   const isToday=iso(tDate)===iso(d);
   const h=d.getHours();
   document.getElementById("heroTitle").textContent=h<5?"Не спишь?":h<12?"Доброе утро!":h<18?"Добрый день!":"Добрый вечер!";
   let sub;
-  if(d.getDay()===0) sub=pick(J.sunday);
-  else if(holiday(d)) sub=`${holiday(d)}. Пар нет, отдыхай 🎉`;
+  if(!usableData(DATA)) sub="Расписание пока недоступно. Проверь соединение.";
+  else if(!group) sub="Выбери свою группу";
+  else if(d.getDay()===0 && !list.length) sub=pick(J.sunday);
+  else if(published===null) sub="На сегодня расписание не опубликовано.";
   else if(!list.length) sub=pick(J.free);
   else if(m>lastEnd) sub=pick(J.done);
   else if(m<toMin(span(list[0])[0])) sub=`Сегодня до ${span(list[list.length-1])[1]}. ${pick(J.before)}`;
@@ -634,7 +682,7 @@ function renderWeek(){
   document.getElementById("wPrev").disabled=!all.length||iso(ds[0])<=all[0];
   if(!selDay||!ds.some(x=>iso(x)===selDay)){const td=ds.find(x=>iso(x)===t); selDay=iso(td||ds.find(x=>(dayOf(x)||[]).length)||ds[0])}
   document.getElementById("days").innerHTML=ds.map(x=>{const k=iso(x),v=dayOf(x);
-    return `<div class="day ${k===selDay?"on":""} ${k===t?"today":""} ${holiday(x)?"hol":(!v||!v.length?"off":"")}" data-k="${k}"><b>${DOW[x.getDay()]}</b><small>${x.getDate()}.${String(x.getMonth()+1).padStart(2,"0")}</small></div>`}).join("");
+    return `<div class="day ${k===selDay?"on":""} ${k===t?"today":""} ${v===null?"unknown":(!v.length?"off":"")}" title="${v===null?"Нет опубликованных данных":(!v.length?"Пар нет":"Есть занятия")}" data-k="${k}"><b>${DOW[x.getDay()]}</b><small>${x.getDate()}.${String(x.getMonth()+1).padStart(2,"0")}</small></div>`}).join("");
   document.querySelectorAll(".day").forEach(e=>e.onclick=()=>{selDay=e.dataset.k;renderWeek()});
   const sd=fromIso(selDay), v=dayOf(sd);
   document.getElementById("weekList").innerHTML=v&&v.length?listHTML(v,selDay===t,selDay):emptyHTML(sd);
@@ -682,7 +730,7 @@ function allRooms(){
 }
 function busy(date,pair){ const s=new Set();
   for(const g in DATA.groups){const v=DATA.groups[g][date]; if(Array.isArray(v)) for(const l of v) if(l.a<=pair&&pair<=(l.b||l.a)&&isRoom(l.r)) s.add(l.r)} return s }
-function hasDay(date){ for(const g in DATA.groups){const v=DATA.groups[g][date]; if(Array.isArray(v)&&v.length) return true} return false }
+function hasDay(date){ const groups=Object.values(DATA.groups); return groups.length>0 && groups.every(days=>Array.isArray(days[date])); }
 function peBox(date,pair){
   const pe=peAt(date,pair,null); if(!pe.length) return "";
   const by={}; pe.forEach(x=>{(by[x.t]=by[x.t]||[]).push(x.g)});
@@ -699,7 +747,7 @@ function renderRooms(){
   document.getElementById("rPairs").innerHTML=BELLS.map(b=>`<button class="${b[0]===rPair?"on":""}" data-p="${b[0]}">${b[0]} пара<small>${b[1]}</small></button>`).join("");
   document.querySelectorAll("#rPairs button").forEach(b=>b.onclick=()=>{rPair=+b.dataset.p;renderRooms()});
   const res=document.getElementById("rResult");
-  if(!hasDay(rDay)){res.innerHTML=emptyHTML(fromIso(rDay));return}
+  if(!hasDay(rDay)){res.innerHTML='<div class="empty"><b>Не хватает данных о кабинетах</b>На эту дату расписание всех групп ещё недоступно.</div>';return}
   const b=busy(rDay,rPair), free=allRooms().filter(r=>!b.has(r));
   res.innerHTML=`<div class="rhead">Свободно: ${free.length}<span>занято по расписанию: ${b.size}</span></div><div class="rgrid">${free.map(r=>`<div>${esc(r)}</div>`).join("")}</div>`+peBox(rDay,rPair);
 }
@@ -707,11 +755,12 @@ function renderRooms(){
 /* ===== Звонки ===== */
 function renderBells(){
   const d=now(), m=d.getHours()*60+d.getMinutes(), today=dayOf(d);
-  const study=d.getDay()!==0&&!holiday(d)&&today&&today.length;
+  const study=today&&today.length;
   let rest="";
   if(d.getDay()===0) rest="😴 Сегодня воскресенье, пар нет. Звонки тоже отдыхают";
-  else if(holiday(d)) rest=`🎉 ${holiday(d)}: пар нет`;
-  else if(group&&!study) rest="😴 Сегодня у твоей группы пар нет";
+  else if(holiday(d)&&!study) rest=`🎉 ${holiday(d)}: проверь расписание группы`;
+  else if(group&&today===null) rest="⚠️ Расписание на сегодня не опубликовано";
+  else if(group&&today&&!today.length) rest="😴 Сегодня у твоей группы пар нет";
   document.getElementById("bellsRest").innerHTML=rest?`<div class="rest">${rest}</div>`:"";
   document.getElementById("bells").innerHTML=`<div class="bl"><div class="k">кл.</div><div class="tm">08:00 – 08:30</div><div class="br">классный час<br>по понедельникам</div></div><div class="gap">&nbsp;</div>`+
    BELLS.map((b,i)=>{const live=study&&m>=toMin(b[1])&&m<toMin(b[2]); const nx=BELLS[i+1], brk=nx?toMin(nx[1])-toMin(b[2]):null;
@@ -782,7 +831,10 @@ function openGroups(){renderSub();
   document.getElementById("gSheet").classList.add("on");
 }
 document.getElementById("groupChip").onclick=openGroups;
-document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("[data-open-groups]"))openGroups()});
+document.addEventListener("click",e=>{
+  if(e.target.closest&&e.target.closest("[data-open-groups]"))openGroups();
+  if(e.target.closest&&e.target.closest("[data-refresh]"))refreshSchedule();
+});
 function applyTheme(){const med=THEME==="med";document.body.classList.toggle("med",med);document.documentElement.classList.toggle("med",med);
   document.querySelector('meta[name="theme-color"]').content=med?"#e11d2e":"#07051a";
   const b=document.getElementById("themeBtn");b.textContent=med?"💜":"🩺";b.title=med?"Фиолетовая тема":"Красно-белая тема"}
@@ -799,28 +851,70 @@ function trackGroup(){ if(!group) return; const app=!!(window.matchMedia&&matchM
   if(trackGroup.last===group) return; trackGroup.last=group;
   let dev=""; try{dev=localStorage.getItem("dev")||""; if(!dev){dev=(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));localStorage.setItem("dev",dev)}}catch(e){}
   if(dev&&location.protocol==="https:") rpc("hit",{p_dev:dev,p_grp:group+(sub?"/"+sub:""),p_app:app}).catch(()=>{}) }
-function renderAll(){trackGroup();ROOMS=null;renderRooms();setupHelp();
+function renderAll(){if(usableData(DATA))trackGroup();ROOMS=null;renderRooms();setupHelp();
   document.getElementById("groupName").textContent=group?(group+(sub?` · ${sub} пг`:"")):"Группа";
   renderToday();renderWeek();renderBells();
-  document.getElementById("foot").innerHTML=`Пульс создал Артемий Котов, 401Б<br>Расписание обновлено: ${DATA.updated||"—"}<br><a href="https://pskms.narod.ru/rasp.htm" target="_blank" rel="noopener">Исходная таблица колледжа</a>`;
+  renderFooter();
+}
+function renderFooter(){
+  document.getElementById("foot").innerHTML=`Пульс создал Артемий Котов, 401Б<br>Изменения расписания: ${esc(displayTime(DATA.updated))}<br>Последняя успешная проверка: ${esc(checkedLabel())}<br><a href="https://pskms.narod.ru/rasp.htm" target="_blank" rel="noopener">Исходная таблица колледжа</a>`;
+}
+async function refreshSchedule(){
+  if(window.PULS_DATA || syncBusy) return;
+  syncBusy=true;
+  if(booted) {document.querySelectorAll("[data-refresh]").forEach(b=>{b.disabled=true;b.textContent="Проверяем…"});}
+  try {
+    const [result, status]=await Promise.allSettled([fetchJSON("data.json",usableData),fetchJSON("status.json",validStatus)]);
+    const hadData=usableData(DATA);
+    let changed=false;
+    if(result.status==="fulfilled") {
+      const next=result.value.data;
+      // A stale CDN/service-worker response must never replace a newer snapshot.
+      if(!hadData || next.updated>=DATA.updated) {
+        changed=!hadData || JSON.stringify(next)!==JSON.stringify(DATA);
+        DATA=next;
+      }
+    }
+    if(status.status==="fulfilled") {
+      const next=status.value.data;
+      if(!PULS_STATUS || (next.attempted||next.checked||"") >= (PULS_STATUS.attempted||PULS_STATUS.checked||"")) PULS_STATUS=next;
+    }
+    const unreliable=result.status!=="fulfilled" || status.status!=="fulfilled" || result.value?.cached || status.value?.cached || (hadData && result.value?.data.updated<DATA.updated);
+    syncIssue=unreliable ? "Не удалось получить свежие данные. Показана последняя доступная версия." : "";
+    if(!usableData(DATA)) DATA={groups:{}};
+    if(usableData(DATA)) {if(group&&!DATA.groups[group]) group=null;rememberSnapshot();}
+    syncBusy=false;
+    if(booted) {
+      // Keep selected week, group and subgroup unchanged on background refresh.
+      if(changed) renderAll(); else {renderToday();renderWeek();renderBells();renderFooter();}
+      if(!hadData && usableData(DATA) && !group) openGroups();
+    }
+  } catch(e) {syncBusy=false;syncIssue="Ошибка обновления. Показана последняя доступная версия.";if(!DATA) DATA={groups:{}};if(booted){renderToday();renderWeek();renderFooter();}}
 }
 async function boot(){
-  if(!DATA){ try{ DATA=await (await fetch("data.json?t="+Date.now(),{cache:"no-store"})).json() }catch(e){ DATA={groups:{}} } }
-  if(group&&!DATA.groups[group]) group=null;
-  try{const s=await (await fetch("status.json?t="+Date.now(),{cache:"no-store"})).json(); window.PULS_CHECKED=s.checked}catch(e){}
-  initWeek(); renderAll();
-  if(!group) openGroups();
+  if(!window.PULS_DATA) {
+    const saved=snapshot();
+    if(saved) {DATA=saved.data;PULS_STATUS=validStatus(saved.status)?saved.status:null;syncIssue="Показана сохранённая версия. Проверяем обновления…";}
+  }
+  if(!DATA) DATA={groups:{}};
+  initWeek(); renderAll(); booted=true;
+  if(usableData(DATA) && !group) openGroups();
+  await refreshSchedule();
 }
 boot();
-setInterval(()=>{if(DATA){renderToday();renderBells()}},30000);
+setInterval(()=>{if(booted){renderToday();renderBells()}},30000);
+// An app that stays open continues checking; foregrounding or reconnecting checks immediately.
+if(!window.PULS_DATA){
+  setInterval(()=>{if(document.visibilityState==="visible") refreshSchedule()},60000);
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible") refreshSchedule()});
+  window.addEventListener("online",refreshSchedule);
+  window.addEventListener("pageshow",e=>{if(e.persisted) refreshSchedule()});
+}
 if("serviceWorker" in navigator && location.protocol==="https:" && !window.PULS_DATA){
   const hadSW=!!navigator.serviceWorker.controller; let reloaded=false;
   navigator.serviceWorker.addEventListener("controllerchange",()=>{if(hadSW&&!reloaded){reloaded=true;location.reload()}});
   navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{});
 }
-// свежие пары при возвращении в приложение
-document.addEventListener("visibilitychange",async()=>{ if(document.visibilityState!=="visible"||window.PULS_DATA) return;
-  try{const d=await (await fetch("data.json?t="+Date.now(),{cache:"no-store"})).json(); if(d&&d.updated!==DATA.updated){DATA=d;renderAll()}}catch(e){} });
 </script>
 </body>
 </html>
