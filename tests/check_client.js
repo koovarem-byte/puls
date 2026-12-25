@@ -26,3 +26,28 @@ vm.runInContext(section('let DATA =','/* ===== Даты ===== */')+'\nlet group=
   fail=true;await run('refreshSchedule()');assert.equal(run('DATA.updated'),next.updated);assert.match(run('healthMessage()'),/последняя доступная версия/);
   console.log('Клиент: обновление, невалидные данные, кэш, откат, офлайн — OK');
 })().catch(err=>{console.error(err);process.exitCode=1});
+
+// Festive feature: Moscow midnight, last scheduled bell, subgroup and data coverage.
+const holiday=require('../holiday.js');
+const msk=s=>Date.parse(s+'+03:00');
+assert.equal(holiday.season(msk('2026-12-19T23:59:59')).active,false);
+assert.equal(holiday.season(msk('2026-12-20T00:00:00')).active,true);
+assert.equal(holiday.season(msk('2026-12-31T23:59:59')).remaining,1);
+assert.deepEqual(holiday.countdown(90061),{days:1,hours:'01',minutes:'01',seconds:'01'});
+const midnight=holiday.season(msk('2027-01-01T00:00:00'));
+assert.equal(midnight.celebrating,true);assert.equal(midnight.targetYear,2027);assert.equal(midnight.remaining,0);assert.equal(midnight.semesterYear,2026);
+assert.equal(holiday.season(msk('2027-01-09T00:00:00')).active,false);
+const sample={groups:{'401Б':{'2026-08-31':[{a:1,s:'Outside'}],'2026-09-01':[{a:0,s:'Class'},{a:1,b:2,s:'Анатомия',g:'1'},{a:1,s:'Биология',g:'2'},{a:3,s:'Анатомия'}],'2026-12-25':[{a:1,b:3,s:'Хирургия',g:'1'},{a:1,s:'Хирургия',g:'2'}],'2026-12-26':[],'2027-01-02':[{a:1,s:'Outside'}]}}};
+assert.equal(holiday.giftState(msk('2026-12-25T13:54:59'),sample,'401Б','1').open,false);
+assert.equal(holiday.giftState(msk('2026-12-25T13:55:00'),sample,'401Б','1').kind,'done');
+assert.equal(holiday.giftState(msk('2026-12-25T10:05:00'),sample,'401Б','2').open,true);
+assert.equal(holiday.giftState(msk('2026-12-26T08:00:00'),sample,'401Б','').kind,'free');
+assert.equal(holiday.giftState(msk('2026-12-27T18:00:00'),sample,'401Б','').kind,'unknown');
+assert.equal(holiday.giftState(msk('2026-12-27T19:30:00'),sample,'401Б','').kind,'evening');
+assert.equal(holiday.giftState(msk('2026-12-25T16:00:00'),sample,null,'').kind,'choose');
+assert.equal(holiday.giftState(msk('2027-01-01T00:00:00'),sample,null,'').kind,'newyear');
+const report=holiday.report(sample,'401Б','',2026);
+assert.deepEqual([report.studyDays,report.pairs,report.classHours,report.subjects,report.last],[2,6,1,3,'2026-12-26']);
+assert.equal(holiday.report(sample,'401Б','2',2026).pairs,3);
+assert.equal(holiday.report(sample,'unknown','',2026),null);
+console.log('Новый год: границы сезона, полночь МСК, подарок, подгруппы и итоги — OK');

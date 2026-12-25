@@ -309,6 +309,7 @@ body.med .grid-g button.on{color:#fff;border-color:transparent;background:var(--
 body.med .day.on,body.med .chips button.on{background:var(--grad);box-shadow:0 6px 16px var(--glow)}
 body.med .brand img,body.med .get img,body.med .app-hero img{filter:hue-rotate(105deg) saturate(1.15)}
 </style>
+<link rel="stylesheet" href="holiday.css">
 </head>
 <body>
 <script>var THEME="med";try{THEME=localStorage.getItem("theme")||"med"}catch(e){}if(THEME==="med"){document.body.classList.add("med");document.documentElement.classList.add("med");document.querySelector('meta[name="theme-color"]').content="#e11d2e"}</script>
@@ -355,8 +356,8 @@ body.med .brand img,body.med .get img,body.med .app-hero img{filter:hue-rotate(1
         <div class="what" id="nextWhat">—</div>
         <div class="hint" id="nextHint"></div>
       </div>
-      <div class="stat glass">
-        <div class="lbl">🎄 До Нового года</div>
+      <div class="stat glass" id="nyStat">
+        <div class="lbl" id="nyLabel">🎄 До Нового года</div>
         <div class="big" id="nyDays">—</div>
         <div class="bar"><i id="nyBar" style="width:0"></i></div>
         <div class="hint" id="nyHint"></div>
@@ -368,6 +369,14 @@ body.med .brand img,body.med .get img,body.med .app-hero img{filter:hue-rotate(1
       <div id="todayInfo"></div>
       <div class="joke" id="todayJoke"></div>
     </div>
+    <section class="ny-holiday" id="nyHoliday" hidden aria-labelledby="nyHeadline">
+      <div class="ny-cardtop">
+        <div><div class="ny-eyebrow">✦ Новогодний Пульс</div><h2 id="nyHeadline">Новый год уже близко</h2><p id="nySubtitle">Время выдохнуть, подвести итоги и загадать желание.</p></div>
+        <div class="ny-present-art" aria-hidden="true"><span></span><i>✦</i></div>
+      </div>
+      <div class="ny-gift-message" id="nyGiftMessage" role="status">Подарок откроется после занятий.</div>
+      <div class="ny-actionrow"><button type="button" class="ny-primary" id="nyGiftButton">Открыть подарок</button><button type="button" class="ny-secondary" id="nyReportButton">Итоги группы</button></div>
+    </section>
     <div class="promo glass">
       <span class="ad-tag">Место для рекламы</span>
       <div class="cat"><div class="catwrap"><svg class="crown" viewBox="0 0 64 44" aria-hidden="true"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a8"/><stop offset=".45" stop-color="#ffd23f"/><stop offset="1" stop-color="#e09a00"/></linearGradient></defs><path d="M4 38 L8 12 L20 24 L32 4 L44 24 L56 12 L60 38 Z" fill="url(#cg)" stroke="#b87400" stroke-width="2" stroke-linejoin="round"/><rect x="4" y="36" width="56" height="6" rx="2" fill="url(#cg)" stroke="#b87400" stroke-width="2"/><circle cx="32" cy="26" r="4" fill="#e11d2e"/><circle cx="18" cy="30" r="3" fill="#3d6bff"/><circle cx="46" cy="30" r="3" fill="#3ddc97"/><circle cx="8" cy="12" r="3" fill="#ffd23f" stroke="#b87400" stroke-width="1.5"/><circle cx="32" cy="4" r="3" fill="#ffd23f" stroke="#b87400" stroke-width="1.5"/><circle cx="56" cy="12" r="3" fill="#ffd23f" stroke="#b87400" stroke-width="1.5"/></svg><img src="icons/cat.jpg" alt="Кот"></div><div>
@@ -464,7 +473,28 @@ body.med .brand img,body.med .get img,body.med .app-hero img{filter:hue-rotate(1
   <div id="gGrid"></div>
 </div></div>
 
+<dialog class="ny-dialog" id="nyDialog" aria-label="Новогодний Пульс">
+  <button type="button" id="nyClose" class="ny-close" aria-label="Закрыть">×</button>
+  <section id="nyReportPanel" hidden>
+    <div class="ny-eyebrow">✦ Пульс · итоги</div><h2>Твоё полугодие</h2><p class="ny-group" id="nyReportGroup">—</p>
+    <div id="nyReportBody" hidden>
+      <div class="ny-metrics"><div class="ny-metric"><b id="nyMetricDays">—</b><span>учебных дней</span></div><div class="ny-metric"><b id="nyMetricPairs">—</b><span>пар</span></div><div class="ny-metric"><b id="nyMetricSubjects">—</b><span>предметов</span></div></div>
+      <div class="ny-top-subject"><span>Чаще всего в расписании</span><b id="nyMetricTop">—</b></div>
+      <p class="ny-footnote" id="nyReportRange"></p>
+    </div>
+    <p id="nyReportEmpty" hidden>Для этой группы пока недостаточно опубликованных данных.</p>
+    <button type="button" id="nyShare" class="ny-share" disabled>Поделиться итогами</button><textarea id="nyShareText" readonly hidden aria-label="Текст итогов для копирования"></textarea><p class="ny-share-status" id="nyShareStatus" role="status"></p>
+  </section>
+  <section id="nyGiftPanel" hidden>
+    <div class="ny-eyebrow">✦ Новогодний сюрприз</div><h2>Что тебя ждёт?</h2><p id="nyGiftNote">Выбери одну коробку. Внутри — предсказание.</p>
+    <div class="ny-gifts" id="nyGiftChoices"><button type="button" data-gift="0"><span class="ny-box" aria-hidden="true">🎁</span>Подарок №1</button><button type="button" data-gift="1"><span class="ny-box" aria-hidden="true">🎁</span>Подарок №2</button><button type="button" data-gift="2"><span class="ny-box" aria-hidden="true">🎁</span>Подарок №3</button></div>
+    <div class="ny-wish" id="nyWish" hidden role="status"><span class="mark" aria-hidden="true">✦</span><h3 id="nyWishTitle"></h3><p id="nyWishText"></p></div>
+  </section>
+  <div class="ny-confetti ny-dialog-confetti" id="nyDialogConfetti" aria-hidden="true"></div>
+</dialog>
+<div class="ny-confetti" id="nyConfetti" aria-hidden="true"></div>
 <!--DATA-->
+<script src="holiday.js"></script>
 <script>
 const AD_LINK = "";
 const METRIKA_ID = 113986778; // номер счётчика Яндекс Метрики
@@ -660,11 +690,13 @@ function renderToday(){
     dot.style.display=live?"inline-block":"none";
   } else {document.getElementById("nextLbl").textContent="Следующая пара";document.getElementById("nextTime").textContent="—";document.getElementById("nextWhat").textContent="Пока не видно";document.getElementById("nextHint").textContent="ждём новую неделю";dot.style.display="none"}
 
+  if(!holidayUI?.refresh()){
   const ny=new Date(d.getFullYear()+1,0,1), left=Math.ceil((ny-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);
   const start=new Date(d.getMonth()>=8?d.getFullYear():d.getFullYear()-1,8,1), pct=Math.min(100,Math.max(0,(d-start)/(ny-start)*100));
   document.getElementById("nyDays").innerHTML=`<span class="gt">${left}</span><span class="u">${plural(left,"день","дня","дней")}</span>`;
   document.getElementById("nyBar").style.width=pct.toFixed(0)+"%";
   document.getElementById("nyHint").textContent=`полугодие пройдено на ${pct.toFixed(0)}%`;
+  }
 
   document.getElementById("dayHead").textContent=head;
   document.getElementById("todayList").innerHTML=target.length?listHTML(target,isToday,iso(tDate)):emptyHTML(d);
@@ -901,6 +933,7 @@ async function boot(){
   if(usableData(DATA) && !group) openGroups();
   await refreshSchedule();
 }
+const holidayUI=window.PulsHoliday?.init({data:()=>DATA,group:()=>group,sub:()=>sub,end:l=>toMin(span(l)[1]),openGroups});
 boot();
 setInterval(()=>{if(booted){renderToday();renderBells()}},30000);
 // An app that stays open continues checking; foregrounding or reconnecting checks immediately.

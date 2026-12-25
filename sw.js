@@ -1,6 +1,6 @@
 // Network first. Offline fallback is explicit, type-correct and bounded.
-const CACHE = 'puls-v25';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'data.json', 'status.json'];
+const CACHE = 'puls-v26';
+const SHELL = ['./', 'index.html', 'holiday.css', 'holiday.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'data.json', 'status.json'];
 const scope = new URL(self.registration.scope);
 const canonical = u => new URL(u, scope).href;
 const KEYS = new Set(SHELL.map(canonical));
