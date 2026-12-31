@@ -17,13 +17,11 @@ h1{font:500 clamp(43px,10vw,76px)/.98 'Playfair Display',Georgia,serif;letter-sp
 h1 i{color:#e8c89b;font-weight:500}
 .lead{max-width:490px;font-size:14px;line-height:1.75;color:#e0ddd4;margin:0 auto 22px}
 .cta{border:1px solid #e8c89b99;background:linear-gradient(135deg,#e7d4b6,#bd9868);color:#29251f;padding:14px 23px;border-radius:99px;font:700 10px Manrope;letter-spacing:.16em;box-shadow:0 10px 35px #0007;cursor:pointer}
-.hero-shot{width:min(88vw,470px);aspect-ratio:4/3;border-radius:5px;margin:0 auto 23px;position:relative;overflow:hidden;box-shadow:0 25px 65px #0009;border:1px solid #fff3}
-.tile{position:relative;overflow:hidden;background:#252b22}
-.tile>img{position:absolute;display:block;width:300%;height:200%;max-width:none;object-fit:fill;pointer-events:none}
-.cell0>img{left:0;top:0}.cell1>img{left:-100%;top:0}.cell2>img{left:-200%;top:0}.cell3>img{left:0;top:-100%}.cell4>img{left:-100%;top:-100%}
+.hero-shot{display:none}
+.tile{display:none}.tile>img{display:none}
 .hero-shot:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#10140dbb,transparent 45%)}
 .hero-caption{position:absolute;z-index:1;left:16px;bottom:15px;font:600 25px Caveat,cursive;text-shadow:0 2px 8px #000}
-.scroll-hint{margin-top:20px;color:#cfc7b8;font-size:10px;letter-spacing:.16em}
+.photo-note{font:600 clamp(24px,6vw,32px)/1.35 Caveat,cursive;color:#e3c9a9;text-align:center;padding:22px 10px;margin:12px auto;border:1px dashed #e2c99b55;border-radius:8px;background:#1c211b88;max-width:520px}.scroll-hint{margin-top:20px;color:#cfc7b8;font-size:10px;letter-spacing:.16em}
 .heading{text-align:center;margin:0 0 18px;font:500 clamp(32px,7vw,48px)/1.08 'Playfair Display',Georgia,serif}
 .heading i{color:var(--gold)}
 .copy{font-size:14px;line-height:1.85;color:#e2ded5;text-align:center;max-width:600px;margin:0 auto}
@@ -32,12 +30,12 @@ h1 i{color:#e8c89b;font-weight:500}
 .memory .num{font-size:9px;letter-spacing:.22em;color:#d7b98d;text-transform:uppercase}
 .memory h3{font:600 30px Caveat,cursive;margin:7px 0 7px}
 .memory p{font-size:13px;line-height:1.75;color:#d7d4ca;margin:0}
-.gallery{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.photo{position:relative;min-height:175px;aspect-ratio:4/3;border-radius:5px;overflow:hidden;border:1px solid #ffffff24;box-shadow:0 14px 34px #0006;cursor:pointer;transition:transform .3s}
-.photo:active{transform:scale(.98)}
-.photo.wide{grid-column:span 1;aspect-ratio:4/3;min-height:175px}
-.photo:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,#10130fc9)}
-.photo span{position:absolute;z-index:1;left:13px;bottom:12px;font:600 23px Caveat,cursive;text-shadow:0 2px 8px #000}
+.gallery{display:none}
+.photo{display:none}
+.photo:active{display:none}
+.photo.wide{display:none}
+.photo:after{display:none}
+.photo span{display:none}
 .cat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
 .cat{padding:12px 6px;border:1px solid #e2c99b55;background:#1c211bdd;border-radius:8px;text-align:center}
 .cat b{display:block;font:600 23px Caveat,cursive;color:#f1d4a9}
@@ -62,7 +60,7 @@ footer{text-align:center;color:#a8a393;font-size:10px;letter-spacing:.12em;margi
 <div class="kicker">для Яны · от Артемия</div>
 <h1>Спасибо тебе<br><i>за этот год.</i></h1>
 <p class="lead">Он получился очень разным. Но в нём было много такого, что хочется оставить с собой.</p>
-<div class="hero-shot tile cell0"><img src="https://koovarem-byte.github.io/puls/yana/memories-grid.jpg?v=20261231b" alt="Три кота у реки" fetchpriority="high"><div class="hero-caption">Три пушистых хранителя</div></div>
+<div class="photo-note">К сожалению, фотки не добавились :(</div>
 <button class="cta" id="start">НАШИ ВОСПОМИНАНИЯ</button>
 <div class="scroll-hint">ПРОЛИСТАЙ НЕМНОГО НИЖЕ ↓</div>
 </section>
@@ -72,18 +70,8 @@ footer{text-align:center;color:#a8a393;font-size:10px;letter-spacing:.12em;margi
 <div class="memory"><div class="num">01 · маленькая большая победа</div><h3>Твой B2 по английскому</h3><p>Рад, что ты сдала английский на B2. Это реальный успех, и я правда тобой горжусь.</p></div>
 <div class="memory"><div class="num">02 · новые места</div><h3>Новые эмоции и локации</h3><p>И моменты, которые не хочется забывать. Даже если иногда дорога обратно давалась совсем нелегко.</p></div>
 </section>
-<section>
-<h2 class="heading">Наши <i>кадры.</i></h2>
-<div class="gallery">
-<div class="photo tile cell1" data-cell="1"><img src="https://koovarem-byte.github.io/puls/yana/memories-grid.jpg?v=20261231b" alt="Совместное фото" loading="lazy"><span>Тот самый взгляд</span></div>
-<div class="photo tile cell2" data-cell="2"><img src="https://koovarem-byte.github.io/puls/yana/memories-grid.jpg?v=20261231b" alt="Ваш поцелуй" loading="lazy"><span>Без комментариев</span></div>
-<div class="photo tile cell3" data-cell="3"><img src="https://koovarem-byte.github.io/puls/yana/memories-grid.jpg?v=20261231b" alt="Яна гладит кота" loading="lazy"><span>Без комментариев</span></div><div class="photo tile cell4" data-cell="4"><img src="https://koovarem-byte.github.io/puls/yana/memories-grid.jpg?v=20261231b" alt="Прогулка на катамаране" loading="lazy"><span>Водные приключения</span></div>
-</div>
-</section>
-<section>
-<h2 class="heading">Три важных <i>котика.</i></h2>
-<div class="hero-shot tile cell0" style="width:100%;aspect-ratio:4/3" role="img" aria-label="Три кота у реки"><img src="https://koovarem-byte.github.io/puls/yana/memories-grid.jpg?v=20261231b" alt="Три кота у реки" loading="lazy"></div>
-<div class="cat-row">
+<section><h2 class="heading">Наши <i>кадры.</i></h2><p class="photo-note">К сожалению, фотки не добавились :(</p></section>
+<section><h2 class="heading">Три важных <i>котика.</i></h2><p class="photo-note">К сожалению, фотки не добавились :(</p><div class="cat-row">
 <div class="cat"><b>Маркиз</b><small>главный по уюту</small></div>
 <div class="cat"><b>Мурзик</b><small>по мягким лапкам</small></div>
 <div class="cat"><b>Борис</b><small>за серьёзный вид</small></div>
@@ -99,7 +87,7 @@ footer{text-align:center;color:#a8a393;font-size:10px;letter-spacing:.12em;margi
 <button class="heart" id="heart" aria-label="Убрать сердечко">♥</button>
 </section>
 <footer>СДЕЛАНО С ТЕПЛОМ · ДЛЯ ЯНЫ</footer>
-</main><div class="lightbox" id="lightbox"><button class="close" id="close">×</button><div class="zoom tile cell1"><img src="https://koovarem-byte.github.io/puls/yana/memories-grid.jpg?v=20261231b" alt="Увеличенная фотография"></div></div>
+</main>
 <script>
-(()=>{const start=document.getElementById('start');start.onclick=()=>document.querySelector('.memory').scrollIntoView({behavior:'smooth',block:'center'});const heart=document.getElementById('heart');heart.onclick=()=>heart.classList.add('gone');const box=document.getElementById('lightbox'),zoom=box.querySelector('.zoom');document.querySelectorAll('.photo').forEach(p=>p.onclick=()=>{zoom.className='zoom tile cell'+p.dataset.cell;box.classList.add('show')});document.getElementById('close').onclick=()=>box.classList.remove('show');box.onclick=e=>{if(e.target===box)box.classList.remove('show')};addEventListener('keydown',e=>{if(e.key==='Escape')box.classList.remove('show')});const c=document.getElementById('dust'),x=c.getContext('2d');let w,h,dpr,pts=[];function size(){dpr=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;c.width=w*dpr;c.height=h*dpr;c.style.width=w+'px';c.style.height=h+'px';x.setTransform(dpr,0,0,dpr,0,0);pts=Array.from({length:Math.min(65,Math.floor(w*h/10000))},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.5+.3,v:Math.random()*.25+.08,a:Math.random()*.35+.08}))}function draw(){x.clearRect(0,0,w,h);for(const p of pts){p.y-=p.v;if(p.y<0)p.y=h;x.beginPath();x.arc(p.x,p.y,p.r,0,Math.PI*2);x.fillStyle='rgba(245,222,184,'+p.a+')';x.fill()}requestAnimationFrame(draw)}addEventListener('resize',size,{passive:true});size();draw()})();
+(()=>{const start=document.getElementById('start');start.onclick=()=>document.querySelector('.memory').scrollIntoView({behavior:'smooth',block:'center'});const heart=document.getElementById('heart');heart.onclick=()=>heart.classList.add('gone');const c=document.getElementById('dust'),x=c.getContext('2d');let w,h,dpr,pts=[];function size(){dpr=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;c.width=w*dpr;c.height=h*dpr;c.style.width=w+'px';c.style.height=h+'px';x.setTransform(dpr,0,0,dpr,0,0);pts=Array.from({length:Math.min(65,Math.floor(w*h/10000))},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.5+.3,v:Math.random()*.25+.08,a:Math.random()*.35+.08}))}function draw(){x.clearRect(0,0,w,h);for(const p of pts){p.y-=p.v;if(p.y<0)p.y=h;x.beginPath();x.arc(p.x,p.y,p.r,0,Math.PI*2);x.fillStyle='rgba(245,222,184,'+p.a+')';x.fill()}requestAnimationFrame(draw)}addEventListener('resize',size,{passive:true});size();draw()})();
 </script></body></html>
