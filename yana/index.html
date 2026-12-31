@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171915"><meta property="og:title" content="Для Яны — от Артемия"><meta property="og:description" content="Немного наших воспоминаний"><title>Для Яны ❤️</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap');
+:root{--ink:#f6f0e8;--muted:#c8c3b9;--gold:#e4c69a;--dark:#171915}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#171915;color:var(--ink);font-family:Manrope,Arial,sans-serif;overflow-x:hidden}
+body{background:radial-gradient(ellipse at 50% 0%,#46513d 0,#242a22 34%,#141713 78%);background-attachment:fixed}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse at center,transparent 25%,#070a08aa 100%)}
+#dust{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;opacity:.55}
+main{position:relative;z-index:2;max-width:760px;margin:auto;padding:calc(24px + env(safe-area-inset-top)) 18px calc(42px + env(safe-area-inset-bottom))}
+section{margin:0 auto 34px}
+.hero{min-height:calc(100svh - 45px);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:22px 0}
+.kicker{font-size:10px;letter-spacing:.25em;text-transform:uppercase;color:#d8c6a9}
+h1{font:500 clamp(43px,10vw,76px)/.98 'Playfair Display',Georgia,serif;letter-spacing:-.04em;margin:19px 0 15px;text-shadow:0 6px 30px #0008}
+h1 i{color:#e8c89b;font-weight:500}
+.lead{max-width:490px;font-size:14px;line-height:1.75;color:#e0ddd4;margin:0 auto 22px}
+.cta{border:1px solid #e8c89b99;background:linear-gradient(135deg,#e7d4b6,#bd9868);color:#29251f;padding:14px 23px;border-radius:99px;font:700 10px Manrope;letter-spacing:.16em;box-shadow:0 10px 35px #0007;cursor:pointer}
+.hero-shot{width:min(88vw,470px);aspect-ratio:4/3;border-radius:5px;margin:0 auto 23px;position:relative;overflow:hidden;box-shadow:0 25px 65px #0009;border:1px solid #fff3}
+.atlas{background-image:url('photos.jpg');background-size:200% 200%;background-repeat:no-repeat}
+.cell0{background-position:0 0}.cell1{background-position:100% 0}.cell2{background-position:0 100%}.cell3{background-position:100% 100%}
+.hero-shot:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#10140dbb,transparent 45%)}
+.hero-caption{position:absolute;z-index:1;left:16px;bottom:15px;font:600 25px Caveat,cursive;text-shadow:0 2px 8px #000}
+.scroll-hint{margin-top:20px;color:#cfc7b8;font-size:10px;letter-spacing:.16em}
+.heading{text-align:center;margin:0 0 18px;font:500 clamp(32px,7vw,48px)/1.08 'Playfair Display',Georgia,serif}
+.heading i{color:var(--gold)}
+.copy{font-size:14px;line-height:1.85;color:#e2ded5;text-align:center;max-width:600px;margin:0 auto}
+.memory{padding:25px 0;border-top:1px solid #ffffff20}
+.memory:last-child{border-bottom:1px solid #ffffff20}
+.memory .num{font-size:9px;letter-spacing:.22em;color:#d7b98d;text-transform:uppercase}
+.memory h3{font:600 30px Caveat,cursive;margin:7px 0 7px}
+.memory p{font-size:13px;line-height:1.75;color:#d7d4ca;margin:0}
+.gallery{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.photo{position:relative;min-height:210px;aspect-ratio:4/5;border-radius:5px;overflow:hidden;border:1px solid #ffffff24;box-shadow:0 14px 34px #0006;cursor:pointer;transition:transform .3s}
+.photo:active{transform:scale(.98)}
+.photo.wide{grid-column:span 2;aspect-ratio:16/9;min-height:180px}
+.photo:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,#10130fc9)}
+.photo span{position:absolute;z-index:1;left:13px;bottom:12px;font:600 23px Caveat,cursive;text-shadow:0 2px 8px #000}
+.cat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.cat{padding:12px 6px;border:1px solid #e2c99b55;background:#1c211bdd;border-radius:8px;text-align:center}
+.cat b{display:block;font:600 23px Caveat,cursive;color:#f1d4a9}
+.cat small{font-size:9px;letter-spacing:.1em;color:#c9c4b8}
+.letter-wrap{margin:36px 0 18px}
+.letter{position:relative;background:repeating-linear-gradient(0deg,#0000 0 33px,#9a82631c 34px),linear-gradient(125deg,#fff8eb,#e9dbc0);color:#4b4036;padding:clamp(25px,6vw,45px) clamp(22px,6vw,48px);box-shadow:0 25px 80px #000a,0 0 0 1px #fff3;transform:rotate(-.25deg)}
+.letter:before{content:"";position:absolute;inset:9px;border:1px solid #9a806044;pointer-events:none}
+.letter h2{font:600 34px Caveat,cursive;color:#785b43;margin:0 0 12px}
+.letter p{white-space:pre-line;font:500 clamp(21px,4.6vw,26px)/1.42 Caveat,cursive;margin:0}
+.sign{font:600 29px Caveat,cursive;text-align:right;margin-top:19px}
+.heart{display:block;margin:23px auto 0;border:0;background:none;color:#f1b6ae;font-size:31px;cursor:pointer;animation:float 2.8s ease-in-out infinite;filter:drop-shadow(0 4px 14px #e58b8b55)}
+.heart.gone{opacity:0;transform:translateY(-28px) scale(.5);pointer-events:none;transition:.5s}
+@keyframes float{50%{transform:translateY(-9px) rotate(7deg)}}
+footer{text-align:center;color:#a8a393;font-size:10px;letter-spacing:.12em;margin:28px 0 8px}
+.lightbox{position:fixed;inset:0;background:#050705ed;z-index:9;display:none;align-items:center;justify-content:center;padding:18px}
+.lightbox.show{display:flex}.lightbox .zoom{width:min(100%,700px);aspect-ratio:4/3;max-height:85svh;border-radius:4px;box-shadow:0 20px 70px #000}
+.close{position:absolute;top:max(18px,env(safe-area-inset-top));right:18px;color:white;background:#ffffff20;border:1px solid #ffffff44;border-radius:50%;width:42px;height:42px;font-size:22px}
+@media(max-width:420px){main{padding-left:15px;padding-right:15px}.photo{min-height:175px}.cat-row{gap:5px}.cat{padding:10px 3px}}
+@media(prefers-reduced-motion:reduce){.heart{animation:none}}
+</style></head><body><canvas id="dust"></canvas><main>
+<section class="hero">
+<div class="kicker">для Яны · от Артемия</div>
+<h1>Спасибо тебе<br><i>за этот год.</i></h1>
+<p class="lead">Он получился очень разным. Но в нём было много такого, что хочется оставить с собой.</p>
+<div class="hero-shot atlas cell0"><div class="hero-caption">Трое местных хранителей</div></div>
+<button class="cta" id="start">НАШИ ВОСПОМИНАНИЯ</button>
+<div class="scroll-hint">ПРОЛИСТАЙ НЕМНОГО НИЖЕ ↓</div>
+</section>
+<section>
+<h2 class="heading">Год, который <i>пролетел.</i></h2>
+<p class="copy">Я рад и спасибо тебе за этот год, мне правда комфортно с тобой и я этому рад.</p>
+<div class="memory"><div class="num">01 · маленькая большая победа</div><h3>Твой B2 по английскому</h3><p>Рад, что ты сдала английский на B2. Это реальный успех, и я правда тобой горжусь.</p></div>
+<div class="memory"><div class="num">02 · новые места</div><h3>Новые эмоции и локации</h3><p>И моменты, которые не хочется забывать. Даже если иногда дорога обратно давалась совсем нелегко.</p></div>
+</section>
+<section>
+<h2 class="heading">Наши <i>кадры.</i></h2>
+<div class="gallery">
+<div class="photo atlas cell1" data-cell="1"><span>Тот самый взгляд</span></div>
+<div class="photo atlas cell2" data-cell="2"><span>Без комментариев</span></div>
+<div class="photo atlas cell3 wide" data-cell="3"><span>Водные приключения</span></div>
+</div>
+</section>
+<section>
+<h2 class="heading">Три важных <i>котика.</i></h2>
+<div class="hero-shot atlas cell0" style="width:100%;aspect-ratio:16/10"></div>
+<div class="cat-row">
+<div class="cat"><b>Маркиз</b><small>главный по уюту</small></div>
+<div class="cat"><b>Мурзик</b><small>по мягким лапкам</small></div>
+<div class="cat"><b>Борис</b><small>за серьёзный вид</small></div>
+</div>
+</section>
+<section class="letter-wrap">
+<h2 class="heading">И ещё <i>немного важного.</i></h2>
+<article class="letter"><h2>Яна,</h2><p>Я рад и спасибо тебе за этот год, мне правда комфортно с тобой и я этому рад
+
+Он пролетел очень быстро и полон воспоминаниями и успехами. Рад, что ты сдала английский на б2, это реальный успех. Новые эмоции и новые локации, я правда плакал каждый отъезд и сидел в автобусе, как размазня
+
+Понимаю, что ждёт тяжелый период т.к я отучусь, ты поступишь и что дальше? Я не хочу тебя травмировать и это главное, армия, 3 года отработки и мне кажется я сойду с ума. К тому же ты уезжаешь за тридевять земель на 5 лет... Не знаю что из этого получится, но сейчас я пока что устал от всего, надеюсь ты приедешь и всё встанет на свои места, люблю тебя маркиз❤️</p><div class="sign">От Артемия</div></article>
+<button class="heart" id="heart" aria-label="Убрать сердечко">♥</button>
+</section>
+<footer>СДЕЛАНО С ТЕПЛОМ · ДЛЯ ЯНЫ</footer>
+</main><div class="lightbox" id="lightbox"><button class="close" id="close">×</button><div class="zoom atlas"></div></div>
+<script>
+(()=>{const start=document.getElementById('start');start.onclick=()=>document.querySelector('.memory').scrollIntoView({behavior:'smooth',block:'center'});const heart=document.getElementById('heart');heart.onclick=()=>heart.classList.add('gone');const box=document.getElementById('lightbox'),zoom=box.querySelector('.zoom');document.querySelectorAll('.photo').forEach(p=>p.onclick=()=>{zoom.className='zoom atlas cell'+p.dataset.cell;box.classList.add('show')});document.getElementById('close').onclick=()=>box.classList.remove('show');box.onclick=e=>{if(e.target===box)box.classList.remove('show')};addEventListener('keydown',e=>{if(e.key==='Escape')box.classList.remove('show')});const c=document.getElementById('dust'),x=c.getContext('2d');let w,h,dpr,pts=[];function size(){dpr=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;c.width=w*dpr;c.height=h*dpr;c.style.width=w+'px';c.style.height=h+'px';x.setTransform(dpr,0,0,dpr,0,0);pts=Array.from({length:Math.min(65,Math.floor(w*h/10000))},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.5+.3,v:Math.random()*.25+.08,a:Math.random()*.35+.08}))}function draw(){x.clearRect(0,0,w,h);for(const p of pts){p.y-=p.v;if(p.y<0)p.y=h;x.beginPath();x.arc(p.x,p.y,p.r,0,Math.PI*2);x.fillStyle='rgba(245,222,184,'+p.a+')';x.fill()}requestAnimationFrame(draw)}addEventListener('resize',size,{passive:true});size();draw()})();
+</script></body></html>
